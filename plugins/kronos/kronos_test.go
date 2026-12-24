@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
+	_ "time/tzdata"
 
 	"gitlab.com/niharokz/bezel/internal/plugin"
 )
@@ -34,7 +35,10 @@ const sample = `[2026-12-23 23:47:05] [ OK  ] [kshan_events] Completed
 func TestNightlySummary(t *testing.T) {
 	dir := t.TempDir()
 	os.WriteFile(filepath.Join(dir, "kronos_202612.log"), []byte(sample), 0o644)
-	loc, _ := time.LoadLocation("Asia/Kolkata")
+	loc, err := time.LoadLocation("Asia/Kolkata")
+	if err != nil {
+		t.Fatal(err)
+	}
 	p, err := New(plugin.Options{"log_dir": dir}, plugin.Env{Location: loc})
 	if err != nil {
 		t.Fatal(err)

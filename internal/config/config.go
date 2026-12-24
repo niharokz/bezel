@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	_ "time/tzdata" // zone names work on scratch images and bare hosts
 )
 
 // Themes that ship with Bezel. The first five are dark, the last three light.
