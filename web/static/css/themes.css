@@ -1,0 +1,74 @@
+/* Bezel themes.
+ *
+ * Each theme sets the same twelve colours. Any element can carry
+ * data-theme (the theme menu uses that to draw true-colour swatches), and
+ * <html> carries the active one. To add a theme: copy a block, rename it,
+ * and add its name to DarkThemes/LightThemes in internal/config/config.go
+ * and to THEMES in static/js/theme.js.
+ *
+ *   --bg      page              --acc   needle, rings, buttons
+ *   --ink     main text         --acc2  second ring
+ *   --mute    secondary text    --acc3  logo shade
+ *   --faint   quiet marks       --ok / --bad / --wait  status dots
+ *   --line    rims and ticks    --glow  soft light behind the dial
+ *   --ring1..3  the three vitals rings (default: acc, acc2, wait)
+ */
+
+:root,
+[data-theme="nimory"] {
+  --bg:#0b1716; --ink:#e4f0ee; --mute:#7f9c98; --faint:#33504c; --line:#1a3330;
+  --acc:#66bdb3; --acc2:#3a807a; --acc3:#285c57;
+  --ok:#7fd1a0; --bad:#e8775f; --wait:#d9b56b; --glow:rgba(102,189,179,.07);
+  color-scheme:dark;
+}
+
+[data-theme="amoled"] {
+  --bg:#000000; --ink:#f4f4f4; --mute:#8c8c8c; --faint:#3a3a3a; --line:#1b1b1b;
+  --acc:#5fd4c4; --acc2:#2f9e90; --acc3:#1e6159;
+  --ok:#6fe09a; --bad:#ff6b5b; --wait:#f2c35b; --glow:rgba(95,212,196,.05);
+  color-scheme:dark;
+}
+
+[data-theme="midnight"] {
+  --bg:#0a0f1f; --ink:#e3e8ff; --mute:#8790b8; --faint:#2f3759; --line:#1a2140;
+  --acc:#7aa2ff; --acc2:#4f6fd6; --acc3:#2f448f;
+  --ok:#7fd8a8; --bad:#ff7a80; --wait:#f0c674; --glow:rgba(122,162,255,.08);
+  color-scheme:dark;
+}
+
+[data-theme="ember"] {
+  --bg:#17100c; --ink:#f3e6dc; --mute:#a88f7e; --faint:#4a3528; --line:#2a1d16;
+  --acc:#ff9a5a; --acc2:#d9703a; --acc3:#8f4422;
+  --ring3:#e8c766;
+  --ok:#9ed38a; --bad:#ff6a5a; --wait:#f2c25b; --glow:rgba(255,154,90,.07);
+  color-scheme:dark;
+}
+
+[data-theme="nord"] {
+  --bg:#2e3440; --ink:#eceff4; --mute:#a3abba; --faint:#4c566a; --line:#3b4252;
+  --acc:#88c0d0; --acc2:#5e81ac; --acc3:#4c6a8f;
+  --ok:#a3be8c; --bad:#bf616a; --wait:#ebcb8b; --glow:rgba(136,192,208,.07);
+  color-scheme:dark;
+}
+
+[data-theme="paper"] {
+  --bg:#f6f5f1; --ink:#1d1d1b; --mute:#6d6a63; --faint:#c9c4b8; --line:#e2ded4;
+  --acc:#2f6f68; --acc2:#4f8f87; --acc3:#8fbab4;
+  --ok:#2c8a55; --bad:#b8452e; --wait:#a87a1c; --glow:rgba(47,111,104,.05);
+  color-scheme:light;
+}
+
+[data-theme="gold"] {
+  --bg:#fffdf7; --ink:#2a2213; --mute:#7d6d4f; --faint:#d9c89a; --line:#f0e6cc;
+  --acc:#b8860b; --acc2:#d4a52a; --acc3:#e8c766;
+  --ring1:#b8860b; --ring2:#6b5a2e; --ring3:#7f9a8c;
+  --ok:#3d8f4f; --bad:#b5432e; --wait:#c27c0e; --glow:rgba(212,165,42,.08);
+  color-scheme:light;
+}
+
+[data-theme="frost"] {
+  --bg:#eef3f8; --ink:#10202e; --mute:#5b6b7b; --faint:#c3d0dc; --line:#dbe4ed;
+  --acc:#2d6fa3; --acc2:#4b8bc0; --acc3:#9cc0de;
+  --ok:#2c8f5e; --bad:#c2453a; --wait:#b07d18; --glow:rgba(45,111,163,.06);
+  color-scheme:light;
+}

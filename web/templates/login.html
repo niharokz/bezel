@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en" data-themes="{{.Theme}}">
+<head>
+<title>{{.Title}} — locked</title>
+{{template "head" .}}
+<script type="module" src="/static/js/login.js?v={{.V}}"></script>
+</head>
+<body>
+<div class="page">
+  <header class="bar">
+    <span class="mark"><span class="logo">{{template "logo" .}}</span><span class="title">{{.Title}}</span></span>
+    {{template "themebtn" .}}
+  </header>
+  <main class="stage">
+    <div class="instrument">
+      <svg class="layer face" viewBox="-320 -320 640 640" aria-hidden="true">
+        <circle class="rim" r="300"/>
+        <path class="needle" d="M-6 -313 L6 -313 L0 -302Z"/>
+      </svg>
+      <div class="lock">
+        <span class="logo rlogo" aria-hidden="true">{{template "logo" .}}</span>
+        <h1>{{.Title}}</h1>
+        <p>Enter the password to continue.</p>
+        <form method="post" action="/login">
+          <input type="password" name="password" autocomplete="current-password" aria-label="Password" placeholder="Password" required>
+          <button class="btn" type="submit">Unlock</button>
+        </form>
+        {{if .Error}}<p class="err" role="alert">{{.Error}}</p>{{end}}
+      </div>
+    </div>
+  </main>
+  <footer class="foot"></footer>
+</div>
+</body>
+</html>

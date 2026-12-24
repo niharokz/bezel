@@ -1,0 +1,11 @@
+.git
+.gitlab-ci.yml
+deploy/
+docs/
+config.yml
+docker-compose.yml
+logo/
+*.md
+!README.md
+bezel
+dist/

@@ -1,0 +1,166 @@
+# ─────────────────────────────────────────────────────────────────────────────
+#  Bezel — example configuration
+#
+#  Copy this to config.yml and edit. Every setting is optional unless marked
+#  "required"; anything you leave out uses the default shown here.
+#  Check your file any time with:  bezel check   (or: docker exec bezel /app/bezel check)
+# ─────────────────────────────────────────────────────────────────────────────
+
+title: homelab                  # browser tab, top bar and installed-app name
+listen: ":4781"                 # address and port to serve on
+timezone: Europe/London         # for the clock and plugins; empty = the server's zone
+refresh: 30s                    # how often readings and checks update (min 5s)
+not_found_url: ""               # send unknown URLs here instead of a plain 404
+
+# The mark in the top bar, the middle of the dial and the app icon.
+# Use ONE of these. Default: the 🧊 emoji.
+logo:
+  emoji: "🧊"
+  # image: logo/mark.png        # a file next to config.yml (PNG/JPEG also become the phone-app icon; SVG works too)
+  # url: https://example.com/mark.svg
+
+theme:
+  default: auto                 # auto follows the device. Or: nimory, amoled, midnight, ember, nord (dark) / paper, gold, frost (light)
+  dark: nimory                  # what auto uses on a dark device
+  light: paper                  # ... and on a light one
+
+ui:
+  google_fonts: true            # Manrope + JetBrains Mono from Google Fonts; false = system fonts, no outside requests
+  hint: true                    # the "turn the dial" hint in the footer
+  clock: 24h                    # or 12h
+
+# ── The server itself: the first stop on the dial ───────────────────────────
+server:
+  name: homelab
+  tagline: A small server in a cupboard
+
+  # What to show, in this order. Available:
+  #   lines:  hostname, os, kernel, cpu
+  #   rows:   memory, swap, disk, load, cpu_usage, uptime, temp, processes, network, containers
+  # hostname and network are off here on purpose: they say more about the box
+  # than a public page usually should. "containers" needs docker.enabled.
+  show: [os, kernel, cpu, memory, disk, load, uptime, temp]
+
+  # Up to three rings around the middle. Any of: load, memory, disk, cpu_usage, swap
+  rings: [load, memory, disk]
+
+  disks:                        # one "disk" row each; the first one drives the disk ring
+    - label: disk
+      path: /                   # in Docker, mount the host disk and point at it, e.g. /host/root
+    # - label: nas
+    #   path: /mnt/nas
+
+  network_interface: ""         # for the network reading; empty = all except lo and docker bridges
+
+  # Where to read the host's details. Inside Docker, mount the host's files
+  # read-only and point these at them (see docker-compose.example.yml).
+  paths:
+    proc: /proc
+    sys: /sys
+    os_release: /etc/os-release
+    hostname: /etc/hostname
+
+# ── Docker: a "12/12 running" count (read-only) ─────────────────────────────
+docker:
+  enabled: false
+  socket: /var/run/docker.sock
+  proxy: ""                     # or a docker-socket-proxy URL, e.g. http://socket-proxy:2375
+
+# ── Password: lock the whole page ───────────────────────────────────────────
+auth:
+  enabled: false
+  password_hash: ""             # required when enabled: run `bezel hash-password` and paste the result
+  session_days: 30              # how long a login lasts
+  secret: ""                    # 32+ random characters; without it, everyone is logged out when Bezel restarts
+  trust_proxy: false            # true behind a reverse proxy, so login rate-limits use the real visitor IP
+  # Both secrets can come from the environment instead: BEZEL_PASSWORD_HASH, BEZEL_AUTH_SECRET
+
+# ── Home network: different links when visiting from inside ────────────────
+lan:
+  hosts: []                     # e.g. ["*.home.arpa", "dash.local"]; matched against the address in the browser
+
+# ── Links: each group becomes an arc of the dial ────────────────────────────
+#   label        required   short text on the dial (must be unique)
+#   url          required   https://, http:// or mailto:
+#   name                    big text in the middle (default: label)
+#   description             one line under the name
+#   check                   browser (default for web links) | none
+#                           browser = the visitor's own browser checks the site and shows the response time
+#   probe                   an address Bezel checks from inside your network, e.g. http://app:8080
+#                           (counts as up if the browser check is blocked; any answer below 500 is up)
+#   lan_url                 used instead of url when visiting from a lan.hosts address
+#   lan_only                true = only shown on the home network
+groups:
+  - title: on the server, checked live
+    links:
+      - label: photos
+        name: Photos
+        url: https://photos.example.com
+        description: The family photo library
+        probe: http://photos:2283
+      - label: files
+        name: Files
+        url: https://files.example.com
+        description: Shared documents
+        probe: http://files:8080
+      - label: notes
+        name: Notes
+        url: https://notes.example.com
+        description: Notes and to-dos
+      - label: router
+        name: Router
+        url: http://192.168.1.1
+        description: Router settings, home only
+        check: none
+        lan_only: true
+
+  - title: elsewhere
+    links:
+      - { label: blog,   name: Blog,   url: "https://example.com",        description: Writing }
+      - { label: code,   name: Code,   url: "https://gitlab.com",         description: Projects, check: none }
+      - { label: mail,   name: say hi, url: "mailto:hello@example.com",   description: Get in touch }
+
+# ── Plugins: extra readings, drawn in the same style ───────────────────────
+# Every plugin takes: type (required), label, enabled (default true),
+# slot (row = a reading in the middle, footer = the bottom line).
+# Built in: kronos, backups, ollama, quotes, file, http, exec. See docs/plugins.md.
+plugins:
+  # - type: backups              # age of the newest file in a folder
+  #   label: last backup
+  #   dir: /backups
+  #   match: "*.tar.gz"          # optional filename pattern
+  #   warn_after: 36h
+  #   bad_after: 72h
+
+  # - type: kronos               # last night's run of a job log in Kronos format
+  #   label: nightly
+  #   log_dir: /logs
+  #   file: kronos_%Y%m.log
+  #   window: 02:00-06:00
+
+  # - type: ollama               # which local model is loaded
+  #   label: llm
+  #   url: http://ollama:11434
+
+  # - type: quotes               # a random line from a text file, in the footer
+  #   path: ./quotes.md
+
+  # - type: http                 # any JSON value from a URL
+  #   label: printer
+  #   url: http://octoprint:5000/api/job
+  #   path: progress.completion
+  #   format: "{}%"
+
+  # - type: file                 # a line from a file
+  #   label: weather
+  #   path: /data/weather.txt
+  #   pick: last
+
+  # - type: exec                 # the output of a script (no shell; argv list)
+  #   label: certs
+  #   command: ["/scripts/cert-days.sh", "example.com"]
+  #   warn_below: 14
+  #   bad_below: 3
+
+footer:
+  text: ""                      # a fixed footer line (a quotes plugin replaces it)

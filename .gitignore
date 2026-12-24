@@ -1,0 +1,11 @@
+# Your own setup — never committed
+/config.yml
+/docker-compose.yml
+/logo/
+/deploy/
+/.env
+
+# Build output
+/bezel
+/dist/
+*.log

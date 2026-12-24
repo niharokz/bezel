@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en" data-themes="{{.Theme}}">
+<head>
+<title>{{.Title}}</title>
+{{template "head" .}}
+<script type="module" src="/static/js/app.js?v={{.V}}"></script>
+</head>
+<body data-bezel="{{.Data}}">
+<div class="page">
+  <header class="bar">
+    <span class="mark"><span class="logo">{{template "logo" .}}</span><span class="title">{{.Title}}</span></span>
+    <span class="offline" id="offline" hidden>offline</span>
+    <span class="time" id="time"></span>
+    <button class="ibtn" id="installBtn" aria-label="Install app" title="Install app" hidden><svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg></button>
+    {{template "themebtn" .}}
+    {{if .Auth}}<form method="post" action="/logout"><button class="ibtn" aria-label="Lock" title="Lock"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button></form>{{end}}
+  </header>
+
+  <main class="stage">
+    <div class="instrument" id="inst">
+      <div class="dialwrap"><svg class="layer" id="dial" viewBox="-320 -320 640 640" role="listbox" aria-label="Dial"></svg></div>
+      <svg class="layer face" id="face" viewBox="-320 -320 640 640" aria-hidden="true"></svg>
+      <div class="hub" aria-hidden="true"><span class="logo">{{template "logo" .}}</span></div>
+    </div>
+    <div class="readout" id="readout" aria-live="polite">
+      <span class="logo rlogo" aria-hidden="true">{{template "logo" .}}</span>
+      <div class="name fade" id="name"></div>
+      <div class="what fade" id="what"></div>
+      <div class="meta" id="meta"><i></i><span></span></div>
+      <div class="specs" id="specs" hidden></div>
+      <div class="actions" id="actions"></div>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <span class="quote" id="quote"></span>
+    <span class="hint" id="hint"><span class="keys"><kbd>←</kbd><kbd>→</kbd> or scroll to turn · <kbd>enter</kbd> open · <kbd>c</kbd> check · <kbd>t</kbd> theme</span><span class="touch">drag the ring or swipe to turn</span></span>
+  </footer>
+</div>
+<div class="tip" id="iosTip" hidden>To install: tap Share, then “Add to Home Screen”.</div>
+<noscript><p style="position:fixed;bottom:12px;width:100%;text-align:center">Bezel needs JavaScript to draw the dial.</p></noscript>
+</body>
+</html>

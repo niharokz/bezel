@@ -1,0 +1,43 @@
+# Bezel CI: test every push; build a container image for main and for tags.
+# Runs on the Docker runner tagged "bezel-app" (change or remove `tags:` to suit yours).
+stages: [test, build]
+
+default:
+  tags: [bezel-app]
+
+test:
+  stage: test
+  image: golang:1.24-alpine
+  script:
+    - test -z "$(gofmt -l .)" || (gofmt -l . && echo "run gofmt -w ." && exit 1)
+    - go vet ./...
+    - CGO_ENABLED=0 go test ./...
+
+binaries:
+  stage: build
+  image: golang:1.24-alpine
+  rules:
+    - if: $CI_COMMIT_TAG
+  script:
+    - mkdir -p dist
+    - for arch in amd64 arm64; do
+        CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -trimpath -ldflags="-s -w -X main.version=$CI_COMMIT_TAG" -o dist/bezel-linux-$arch ./cmd/bezel;
+      done
+    - cd dist && sha256sum bezel-* > SHA256SUMS
+  artifacts:
+    paths: [dist/]
+
+image:
+  stage: build
+  image:
+    name: gcr.io/kaniko-project/executor:v1.23.2-debug
+    entrypoint: [""]
+  rules:
+    - if: $CI_COMMIT_TAG
+      variables: { IMAGE_TAGS: "--destination $CI_REGISTRY_IMAGE:$CI_COMMIT_TAG --destination $CI_REGISTRY_IMAGE:latest", VERSION: $CI_COMMIT_TAG }
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      variables: { IMAGE_TAGS: "--destination $CI_REGISTRY_IMAGE:edge", VERSION: "edge-$CI_COMMIT_SHORT_SHA" }
+  script:
+    - mkdir -p /kaniko/.docker
+    - echo "{\"auths\":{\"$CI_REGISTRY\":{\"auth\":\"$(printf '%s:%s' "$CI_REGISTRY_USER" "$CI_REGISTRY_PASSWORD" | base64 | tr -d '\n')\"}}}" > /kaniko/.docker/config.json
+    - /kaniko/executor --context "$CI_PROJECT_DIR" --dockerfile Dockerfile --build-arg VERSION=$VERSION $IMAGE_TAGS

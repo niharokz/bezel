@@ -1,0 +1,24 @@
+{{define "logo"}}{{if .Logo.Src}}<img src="{{.Logo.Src}}" alt="" decoding="async">{{else}}<span class="emoji">{{.Logo.Emoji}}</span>{{end}}{{end}}
+
+{{define "head"}}
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1716">
+<meta name="color-scheme" content="dark light">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="{{.Title}}">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/favicon.svg?v={{.V}}">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v={{.V}}">
+{{if .GoogleFonts}}<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&family=JetBrains+Mono:wght@400;500&display=swap">{{end}}
+<link rel="stylesheet" href="/static/css/themes.css?v={{.V}}">
+<link rel="stylesheet" href="/static/css/bezel.css?v={{.V}}">
+<script src="/static/js/theme.js?v={{.V}}"></script>
+{{end}}
+
+{{define "themebtn"}}<button class="ibtn" id="themeBtn" aria-haspopup="menu" aria-expanded="false" aria-label="Theme" title="Theme (t)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17" /><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" stroke="none"/></svg></button>
+<div class="menu" id="themeMenu" role="menu" aria-label="Themes" hidden></div>{{end}}

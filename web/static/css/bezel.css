@@ -1,0 +1,211 @@
+/* Bezel — layout and the dial. Colours come from themes.css. */
+
+@property --t { syntax:"<angle>"; inherits:true; initial-value:0deg; }
+
+:root{
+  --sans:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,"SFMono-Regular",Consolas,monospace;
+  --ease:cubic-bezier(.2,.8,.2,1);
+  --size:min(90vw, calc(100dvh - 150px));
+  --u:calc(var(--size) / 100);  /* 1% of the dial; the dial scales as one piece */
+  --pad:clamp(16px,3vw,28px);
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font:400 15px/1.5 var(--sans); color:var(--ink); background:var(--bg);
+  overflow:hidden; -webkit-font-smoothing:antialiased; -webkit-tap-highlight-color:transparent;
+  background-image:radial-gradient(circle at 50% 50%, var(--glow), transparent calc(var(--size) * .7));
+  transition:background-color .4s,color .4s;
+}
+button,input{font:inherit;color:inherit;background:none;border:0}
+button{cursor:pointer}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--acc);outline-offset:4px;border-radius:8px}
+[hidden]{display:none!important}
+
+/* ---------- page: a top bar, the dial, a foot line ---------- */
+.page{height:100dvh;display:grid;grid-template-rows:auto 1fr auto;padding:max(var(--pad),env(safe-area-inset-top)) var(--pad) max(var(--pad),env(safe-area-inset-bottom))}
+.bar{position:relative;display:flex;align-items:center;gap:10px;font-size:clamp(13px,.85vw,18px);color:var(--mute);z-index:5}
+.mark{font-weight:800;font-size:clamp(15px,1vw,21px);color:var(--ink);letter-spacing:-.01em;display:flex;align-items:center;gap:9px;margin-right:auto;min-width:0}
+.mark .logo{width:1.35em;height:1.35em;font-size:1em}
+.mark .title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.time{font:500 clamp(13px,.85vw,18px) var(--mono);color:var(--ink);white-space:nowrap}
+.offline{font:500 .8em var(--mono);color:var(--wait);border:1px solid currentColor;border-radius:999px;padding:0 .6em}
+.bar .ibtn{width:2.3em;height:2.3em;min-width:30px;min-height:30px}
+.bar form{display:contents}
+.foot{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;font-size:clamp(12.5px,.8vw,17px);color:var(--mute);min-height:20px}
+.quote{font-style:italic;max-width:60ch}
+.hint{color:var(--faint);transition:opacity .6s;text-align:right;margin-left:auto}
+.hint kbd{font:500 .9em var(--mono);color:var(--mute);border:1px solid var(--line);border-radius:5px;padding:0 5px;margin:0 1px}
+.hint.gone{opacity:0}
+.hint .touch{display:none}
+
+/* the logo: an emoji or an image, always inside its box */
+.logo{display:inline-grid;place-items:center;flex:none;line-height:1;overflow:hidden}
+.logo img{width:100%;height:100%;object-fit:contain;display:block}
+.logo .emoji{font-size:.92em;line-height:1;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+
+/* ---------- theme menu ---------- */
+.menu{position:absolute;top:calc(100% + 10px);right:0;min-width:220px;padding:8px;border-radius:14px;background:var(--bg);border:1px solid var(--line);box-shadow:0 18px 50px -12px rgba(0,0,0,.45);display:grid;gap:2px;font-size:14px}
+.menu h6{font:600 11px var(--sans);color:var(--faint);letter-spacing:.04em;padding:8px 10px 4px}
+.menu button{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:9px;color:var(--ink);text-align:left}
+.menu button:hover,.menu button:focus-visible{background:color-mix(in srgb,var(--acc) 12%,transparent)}
+.menu button[aria-checked="true"]{background:color-mix(in srgb,var(--acc) 18%,transparent);font-weight:700}
+.menu small{margin-left:auto;color:var(--mute);font-size:11px}
+.swatch{width:20px;height:20px;border-radius:50%;background:var(--bg);border:1px solid var(--line);display:grid;place-items:center;flex:none}
+.swatch::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--acc)}
+.swatch.auto{background:linear-gradient(135deg,#0b1716 50%,#f6f5f1 50%)}
+.swatch.auto::after{background:#66bdb3}
+
+/* ---------- the instrument ---------- */
+.stage{position:relative;display:grid;place-items:center;min-height:0}
+.instrument{position:relative;width:var(--size);aspect-ratio:1;--t:0deg;transition:--t .85s var(--ease);touch-action:none;user-select:none;-webkit-user-select:none}
+.instrument.dragging{transition:none}
+.layer{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.face{pointer-events:none}
+.dialwrap{position:absolute;inset:0;transform:rotate(var(--t));cursor:grab}
+.instrument.dragging .dialwrap{cursor:grabbing}
+
+.rim{fill:none;stroke:var(--line);stroke-width:1.2}
+.tick{stroke:var(--line);stroke-width:1.2}
+.tick.major{stroke:var(--faint);stroke-width:1.6}
+.needle{fill:var(--acc)}
+.sun{fill:var(--wait)}
+.arc{fill:none;stroke-width:1.5;stroke-linecap:round;stroke:var(--faint)}
+.arc.g0{stroke:var(--acc)}
+.arcl{font:italic 500 calc(var(--af) * 1px) var(--sans);fill:var(--faint);letter-spacing:.05em}
+
+.stop .up{transform-box:fill-box;transform-origin:center;transform:rotate(calc(var(--t) * -1))}
+.stop text{font:500 calc(var(--lf) * 1px) var(--sans);fill:var(--mute);text-anchor:middle;dominant-baseline:central;transition:fill .3s,opacity .4s}
+.stop .hit{fill:transparent;cursor:pointer}
+.stop:hover text{fill:var(--ink)}
+.stop.d2 text{opacity:.75} .stop.far text{opacity:.4}
+.stop.sel text{fill:var(--ink);font-weight:800;opacity:1}
+.stop .pip{r:3.5;fill:var(--bg);stroke:var(--faint);stroke-width:1.5;transition:fill .3s,stroke .3s,r .3s}
+.stop.check .pip{stroke:var(--wait)}
+.stop.ok .pip{fill:var(--ok);stroke:var(--ok)}
+.stop.bad .pip{fill:var(--bad);stroke:var(--bad)}
+.stop.core .pip{fill:var(--acc);stroke:var(--acc)}
+.stop.sel .pip{r:5.5}
+.stop.checking .pip{animation:breathe 1s ease-in-out infinite}
+
+.vtrack{fill:none;stroke:var(--line);stroke-width:3}
+.vval{fill:none;stroke-width:3;stroke-linecap:round;transition:stroke-dasharray 1.4s var(--ease)}
+.r0{stroke:var(--ring1,var(--acc))} .r1{stroke:var(--ring2,var(--acc2))} .r2{stroke:var(--ring3,var(--wait))}
+.sweep{stroke:var(--acc);stroke-width:2;opacity:0;transform-box:view-box;transform-origin:center}
+.sweep.go{animation:sweep 1.3s var(--ease)}
+@keyframes sweep{0%{opacity:.8;transform:rotate(0)}100%{opacity:0;transform:rotate(360deg)}}
+@keyframes breathe{50%{opacity:.4}}
+@keyframes float{50%{transform:translateY(-4px)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.compact .stop.d1 text{opacity:0}
+.small .stop.far text{opacity:0;pointer-events:none}
+.small .arcl{opacity:0}
+.tiny .stop.d2 text{opacity:0}
+.hub{display:none}
+
+/* ---------- the readout ----------
+ * On big screens it sits inside the inner ring. app.js measures it and sets
+ * --rf (its font size) so the whole block always fits in the circle; every
+ * size below is in em of that, so it shrinks as one piece. */
+.readout{
+  --rf:calc(var(--u) * 1.75);
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:max-content;max-width:calc(var(--u) * 60);
+  font-size:var(--rf);text-align:center;display:grid;justify-items:center;gap:.62em;
+}
+.readout .rlogo{width:2.6em;height:2.6em;font-size:2.6em;margin-bottom:.05em}
+.readout .rlogo img{width:100%;height:100%}
+.readout .rlogo .emoji{font-size:.85em}
+.readout.core .rlogo{width:2.1em;height:2.1em;font-size:2.1em}
+.readout.core .name{font-size:3.3em}
+.readout.core{gap:.5em}
+@media (prefers-reduced-motion:no-preference){.readout .rlogo,.hub .logo{animation:float 7s ease-in-out infinite}}
+.name{font-weight:800;font-size:4em;letter-spacing:-.035em;line-height:1.05;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.what{color:var(--mute);font-size:1.23em;line-height:1.4;max-width:24em}
+.meta{display:flex;align-items:center;justify-content:center;gap:.65em;font-family:var(--mono);color:var(--mute);max-width:100%;min-width:0}
+.meta span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.meta i{width:.6em;height:.6em;border-radius:50%;background:var(--faint);flex:none}
+.meta.ok i{background:var(--ok)} .meta.bad i{background:var(--bad)} .meta.warn i{background:var(--wait)}
+.meta.wait i{background:var(--wait);animation:breathe 1s infinite}
+.specs{display:grid;gap:2px;font-family:var(--mono);color:var(--mute)}
+.specs .sys{color:var(--ink);text-align:center;line-height:1.5;margin-bottom:.45em}
+.specs .sys > span{display:block;white-space:nowrap}
+.specs .sys .short{display:none}
+.specs dl{display:grid;grid-template-columns:auto auto;gap:.22em 1.3em;text-align:left;margin:0 auto}
+.specs dt{display:flex;align-items:center;gap:.5em;white-space:nowrap}
+.specs dt i{width:.6em;height:.6em;border-radius:2px;flex:none;background:transparent}
+.specs dt i.r0{background:var(--ring1,var(--acc))} .specs dt i.r1{background:var(--ring2,var(--acc2))} .specs dt i.r2{background:var(--ring3,var(--wait))}
+.specs dt i.ok,.specs dt i.warn,.specs dt i.bad{border-radius:50%}
+.specs dt i.ok{background:var(--ok)} .specs dt i.warn{background:var(--wait)} .specs dt i.bad{background:var(--bad)}
+.specs dd{color:var(--ink);text-align:right;white-space:nowrap}
+.actions{display:flex;gap:.5em;align-items:center;margin-top:.3em}
+.actions:empty{display:none}
+.btn{height:2.8em;padding:0 1.5em;border-radius:999px;font-size:1.09em;font-weight:700;display:inline-flex;align-items:center;gap:6px;background:var(--acc);color:var(--bg);transition:background .2s}
+.btn:hover{background:var(--acc2)}
+.ibtn{width:3.05em;height:3.05em;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;color:var(--mute);transition:border-color .2s,color .2s}
+.ibtn:hover{border-color:var(--acc);color:var(--ink)}
+.ibtn svg{width:44%;height:44%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ibtn.spin svg{animation:spin .8s linear infinite}
+.fade{transition:opacity .22s,transform .32s var(--ease)}
+.fade.out{opacity:0;transform:translateY(5px)}
+
+/* small dials keep readable minimums */
+.readout.tight .name{font-size:max(22px,4em)}
+
+/* ---------- login ---------- */
+.lock{display:grid;place-items:center;gap:.8em;text-align:center;font-size:max(13px,calc(var(--u) * 1.7));position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:max(220px,calc(var(--u) * 50))}
+.lock .rlogo{width:2.4em;height:2.4em;font-size:2.4em}
+.lock h1{font-size:2.3em;font-weight:800;letter-spacing:-.03em;line-height:1.1}
+.lock p{color:var(--mute);font-size:1em}
+.lock form{display:grid;gap:.7em;width:100%;max-width:18em}
+.lock input{height:2.9em;padding:0 1.1em;border-radius:999px;border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 80%,var(--line));text-align:center;font-size:1.05em;min-width:0}
+.lock input:focus{outline:2px solid var(--acc);outline-offset:2px}
+.lock .btn{justify-content:center;font-size:1.05em}
+.lock .err{color:var(--bad);font-size:.95em}
+
+.tip{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);padding:10px 16px;border-radius:12px;background:var(--bg);border:1px solid var(--line);color:var(--ink);font-size:13px;box-shadow:0 12px 40px -10px rgba(0,0,0,.4);z-index:10;max-width:90vw;text-align:center}
+
+/* ---------- phones: dial on top, readout underneath ---------- */
+@media (max-width:600px){
+  :root{--size:max(220px, min(92vw, calc(100dvh - 380px)))}
+  .stage{display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:clamp(14px,3dvh,28px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+  .stage::-webkit-scrollbar{display:none}
+  .instrument{flex:none}
+  .readout{flex:none;position:static;transform:none;width:min(100%,440px);max-width:none;font-size:clamp(11.5px,3.3vw,14px);gap:clamp(5px,1.6vw,9px)}
+  .readout .rlogo{display:none}
+  .hub{display:grid;position:absolute;inset:0;place-items:center;pointer-events:none}
+  .hub .logo{width:calc(var(--size) * .16);height:calc(var(--size) * .16);font-size:calc(var(--size) * .16)}
+  .name{font-size:clamp(24px,8vw,38px)}
+  .what{font-size:clamp(13px,3.7vw,16px)}
+  .btn{height:clamp(32px,9vw,40px);padding:0 clamp(15px,4.5vw,22px);font-size:clamp(12.5px,3.6vw,15px)}
+  .ibtn{width:clamp(32px,9vw,40px);height:clamp(32px,9vw,40px)}
+  .quote{display:none}
+  .hint{text-align:center;width:100%}
+  .hint .keys{display:none} .hint .touch{display:inline}
+  .time .tz{display:none}
+}
+@media (max-width:600px) and (max-height:700px){
+  .foot{display:none}
+  .page{grid-template-rows:auto 1fr}
+  :root{--size:max(200px, min(92vw, calc(100dvh - 330px)))}
+}
+/* short, wide screens (a phone on its side): dial left, readout right */
+@media (max-height:520px) and (min-width:601px){
+  :root{--size:min(52vw, calc(100dvh - 80px))}
+  .foot{display:none}
+  .page{grid-template-rows:auto 1fr}
+  .stage{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:4vw}
+  .readout{position:static;transform:none;width:auto;max-width:42vw;font-size:clamp(10.5px,2.6dvh,13px);justify-items:start;text-align:left}
+  .readout .rlogo{display:none}
+  .hub{display:grid;position:absolute;inset:0;place-items:center;pointer-events:none}
+  .hub .logo{width:calc(var(--size) * .16);height:calc(var(--size) * .16);font-size:calc(var(--size) * .16)}
+  .name{font-size:clamp(20px,6dvh,30px)}
+  .specs .sys{text-align:left}
+  .specs dl{margin:0}
+  .meta{justify-content:flex-start}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

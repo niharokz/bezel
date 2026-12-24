@@ -1,0 +1,27 @@
+# Copy to docker-compose.yml, then: docker compose up -d --build
+services:
+  bezel:
+    build: .                     # or: image: registry.gitlab.com/niharokz/bezel:latest
+    container_name: bezel
+    restart: unless-stopped
+    ports:
+      - "4781:4781"
+    environment:
+      BEZEL_CONFIG: /config/config.yml
+      # BEZEL_PASSWORD_HASH: "..."   # instead of auth.password_hash in the file
+      # BEZEL_AUTH_SECRET: "..."     # instead of auth.secret
+    volumes:
+      - ./config.yml:/config/config.yml:ro
+      # - ./logo:/config/logo:ro           # if logo.image points at logo/...
+      # Host details (point server.paths and server.disks at these):
+      - /etc/hostname:/host/hostname:ro
+      - /etc/os-release:/host/os-release:ro
+      - /:/host/root:ro,rslave             # disk usage of the host's root filesystem
+      # Docker count (also set docker.enabled: true and add the group below):
+      # - /var/run/docker.sock:/var/run/docker.sock:ro
+    # group_add:
+    #   - "${DOCKER_GID}"                  # the host's docker group: getent group docker | cut -d: -f3
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
