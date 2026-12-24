@@ -60,3 +60,19 @@ its options in `docs/plugins.md` and `config.example.yml`.
 - Add a line under **Unreleased** in `CHANGELOG.md`.
 - Issues and merge requests live on GitLab:
   https://gitlab.com/niharokz/bezel. GitHub and Codeberg are mirrors.
+
+## Releases (maintainer)
+
+1. Set `VERSION` and move the **Unreleased** notes to a `## [X.Y.Z] — date`
+   section in `CHANGELOG.md`; commit and push `main`.
+2. `git tag -a vX.Y.Z -m "Bezel X.Y.Z" && git push origin vX.Y.Z`.
+
+The tag pipeline builds the binaries on the maintainer's own runner
+(`scripts/build-in-container.sh` inside `docker/builder`, the `bezel-app`
+runner), uploads them with `SHA256SUMS`, creates the GitLab release and
+pushes the container image. The same build runs anywhere with Docker:
+
+```sh
+docker build -t bezel-builder docker/builder
+docker run --rm -v "$PWD:/src" -w /src bezel-builder bash scripts/build-in-container.sh
+```

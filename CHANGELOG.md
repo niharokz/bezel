@@ -11,6 +11,8 @@ All notable changes to Bezel. The format follows
 First public release. Bezel grew out of the dashboard at home.nihars.com.
 
 ### Added
+- Release binaries for Linux amd64, arm64 and armv7 with `SHA256SUMS`, and
+  a container image at `registry.gitlab.com/niharokz/bezel`.
 - The rotary dial: the server and every link are stops; groups of links are
   arcs. Turn by click, scroll, drag, swipe, arrow keys or first letter.
 - Server readings from `/proc`, `/sys` and syscalls: OS, kernel, CPU,

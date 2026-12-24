@@ -89,6 +89,18 @@ that allows `CONTAINERS=1` only.
 
 ### Without Docker
 
+Download a binary for Linux (amd64, arm64 or armv7) from the
+[releases](https://gitlab.com/niharokz/bezel/-/releases), check it against
+`SHA256SUMS`, and run it:
+
+```sh
+tar -xzf bezel-*-linux-amd64.tar.gz && cd bezel-*-linux-amd64
+cp config.example.yml config.yml
+./bezel -config config.yml
+```
+
+Or build it yourself:
+
 ```sh
 go build -o bezel ./cmd/bezel     # Go 1.24+, no other dependencies
 ./bezel -config config.yml

@@ -9,3 +9,6 @@ logo/
 !README.md
 bezel
 dist/
+docker/
+scripts/
+VERSION
