@@ -60,3 +60,32 @@ func TestAppsMistakes(t *testing.T) {
 		}
 	}
 }
+
+const liveLink = "groups:\n  - links:\n      - { label: a, url: \"https://a.example\", live: pad }\n"
+
+func TestTheFileInsteadOfDocker(t *testing.T) {
+	const file = "apps_live: live/apps.json\n"
+	for name, src := range map[string]string{
+		"a count without a login":  link + file + "docker: { enabled: true, live: true }\n",
+		"a link without a login":   liveLink + file,
+		"a plugin without a login": link + file + "plugins:\n  - { type: live, show: backup }\n",
+		"after a login":            link + login + appMap + "server: { login_only: [kernel, uptime] }\n",
+	} {
+		if err := validate(t, src); err != nil {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	for want, src := range map[string]string{
+		"read the file of apps_live": liveLink,
+		"two ways to check":          strings.Replace(liveLink, "live: pad", "live: pad, probe: \"http://a:1\"", 1) + file,
+		"two ways to count":          link + file + "docker: { enabled: true, live: true, proxy: \"http://p:1\" }\n",
+		"is not in server.show":      link + login + appMap + "server: { login_only: [network] }\n",
+		"is also a ring":             link + login + appMap + "server: { login_only: [memory] }\n",
+		"login_only: needs auth":     link + "server: { login_only: [kernel] }\n",
+		"needs apps to show it with": link + login + file + "plugins:\n  - { type: live, show: backup, enabled: false }\n",
+	} {
+		if err := validate(t, src); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("want %q, got %v", want, err)
+		}
+	}
+}

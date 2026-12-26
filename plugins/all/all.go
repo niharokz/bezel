@@ -8,6 +8,7 @@ import (
 	_ "gitlab.com/niharokz/bezel/plugins/file"
 	_ "gitlab.com/niharokz/bezel/plugins/httpjson"
 	_ "gitlab.com/niharokz/bezel/plugins/kronos"
+	_ "gitlab.com/niharokz/bezel/plugins/live"
 	_ "gitlab.com/niharokz/bezel/plugins/ollama"
 	_ "gitlab.com/niharokz/bezel/plugins/quotes"
 )

@@ -3,6 +3,8 @@ package server
 import (
 	"slices"
 	"time"
+
+	"gitlab.com/niharokz/bezel/internal/live"
 )
 
 // Status is the only shape that leaves the server — rendered into the page
@@ -29,11 +31,11 @@ type Status struct {
 }
 
 type app struct {
-	Name   string `json:"name"`
-	Short  string `json:"short"`
-	What   string `json:"what"`
-	Source string `json:"source,omitempty"`
-	Live   *live  `json:"live,omitempty"` // only with a login
+	Name   string    `json:"name"`
+	Short  string    `json:"short"`
+	What   string    `json:"what"`
+	Source string    `json:"source,omitempty"`
+	Live   *live.App `json:"live,omitempty"` // only with a login
 }
 
 // appMap is which app uses which data. Uses has one list per app, in order.
@@ -102,7 +104,7 @@ type link struct {
 	URL    string `json:"url"`
 	What   string `json:"what"`
 	Check  string `json:"check"`            // browser | none
-	Server string `json:"server,omitempty"` // up | down, from the server's own probe
+	Server string `json:"server,omitempty"` // up | down, from the server's own probe or apps_live
 }
 
 type themeInfo struct {
@@ -119,7 +121,8 @@ type uiInfo struct {
 }
 
 // status builds what one visitor gets. member = with a login: only then the
-// map is in it at all, so it can't be found in the page source either.
+// map is in it at all, so it can't be found in the page source either. The
+// same goes for the readings in server.login_only.
 func (s *Server) status(lan, member bool) Status {
 	cfg := s.cfg
 	snap := s.col.get()
@@ -152,11 +155,18 @@ func (s *Server) status(lan, member bool) Status {
 	for _, k := range cfg.Server.Rings {
 		st.Rings = append(st.Rings, ring{Key: k, Pct: snap.sys.Pct[k]})
 	}
+	hidden := func(key string) bool { return !member && slices.Contains(cfg.Server.LoginOnly, key) }
 	for _, l := range snap.sys.Lines {
+		if hidden(l.Key) {
+			continue
+		}
 		st.Lines = append(st.Lines, line(l))
 	}
 	diskSeen := false
 	for _, r := range snap.sys.Rows {
+		if hidden(r.Key) {
+			continue
+		}
 		idx := slices.Index(cfg.Server.Rings, r.Key)
 		if r.Key == "disk" {
 			if diskSeen {
@@ -186,9 +196,13 @@ func (s *Server) status(lan, member bool) Status {
 			if lan && l.LANURL != "" {
 				u = l.LANURL
 			}
+			up := snap.probes[l.Probe]
+			if l.Live != "" {
+				up = linkState(snap.live.State(l.Live))
+			}
 			out.Links = append(out.Links, link{
 				Label: l.Label, Name: l.Name, URL: u, What: l.Description,
-				Check: l.Check, Server: snap.probes[l.Probe],
+				Check: l.Check, Server: up,
 			})
 		}
 		if len(out.Links) > 0 {

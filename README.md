@@ -180,6 +180,8 @@ none of it. Bezel only reads the file; a script or your deploy tool writes it:
 {
   "v": 1,
   "time": 1767000000,
+  "containers": { "running": 11, "total": 12 },
+  "backup": 1766990000,
   "apps": [
     {
       "name": "photos",
@@ -194,6 +196,7 @@ none of it. Bezel only reads the file; a script or your deploy tool writes it:
 
 - `time`: when it was written, in seconds since 1970. After 5 minutes without
   a new one, the state becomes "not known".
+- `containers`, `backup` (when the newest backup was made) can be left out.
 - `name`: the app's name in small letters, with `-` for a space.
 - `state`: `up`, `starting`, `sick` or `down`; empty for an app that does not
   run on the server.

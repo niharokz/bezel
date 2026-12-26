@@ -1,6 +1,8 @@
 package server
 
 import (
+	"context"
+	"encoding/json"
 	"fmt"
 	"net/url"
 	"os"
@@ -8,6 +10,10 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"gitlab.com/niharokz/bezel/internal/auth"
+	"gitlab.com/niharokz/bezel/internal/config"
+	_ "gitlab.com/niharokz/bezel/plugins/live"
 )
 
 const liveApps = `{"v":1,"time":%d,"apps":[
@@ -64,38 +70,81 @@ func TestLiveIsOnlyForMembers(t *testing.T) {
 	}
 }
 
-func TestReadLive(t *testing.T) {
-	now := time.Unix(1_800_000_000, 0)
-	for name, c := range map[string]struct {
-		ago   time.Duration
-		state string
-		want  string
-	}{
-		"fresh":           {time.Minute, "sick", "sick"},
-		"almost too old":  {4 * time.Minute, "up", "up"},
-		"too old":         {6 * time.Minute, "up", "unknown"},
-		"from the future": {-time.Hour, "up", "unknown"},
-		"a strange state": {0, "<b>", "unknown"},
-		"nothing runs":    {time.Hour, "", ""},
-	} {
-		got, ok := readLive(liveFile(t, fmt.Sprintf(liveApps, now.Add(-c.ago).Unix(), c.state)), now)
-		if !ok || got["pad"].State != c.want || got["pad"].Version != "7.7.1" {
-			t.Errorf("%s: %+v, want %q", name, got["pad"], c.want)
+// without Docker and without a request: the count, a link's state and two
+// plugins come from the file; some readings need a login
+func TestTheFileInsteadOfDocker(t *testing.T) {
+	write := func(p string, at time.Time, state string) {
+		body := fmt.Sprintf(`{"v":1,"time":%d,"containers":{"running":7,"total":9},"backup":%d,"apps":[{"name":"photo-box","state":"%s"}]}`,
+			at.Unix(), at.Add(-3*time.Hour).Unix(), state)
+		if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
 		}
 	}
-	bad := `{"v":1,"time":1800000000,"apps":[{"name":"pad","state":"up","version":"1<script>","phone":"` + strings.Repeat("1", 50) + `"}]}`
-	if got, ok := readLive(liveFile(t, bad), now); !ok || got["pad"].Version != "" || got["pad"].Phone != "" {
-		t.Errorf("a version that is none is shown: %+v", got["pad"])
+	p := liveFile(t, "")
+	src := "apps_live: " + p + `
+docker: { enabled: true, live: true }
+server: { show: [os, kernel, memory, containers], login_only: [kernel, memory], rings: [load] }
+groups:
+  - links:
+      - { label: a, url: "https://a.example", check: none, live: Photo Box }
+      - { label: b, url: "https://b.example", check: none, live: nobody }
+plugins:
+  - { type: live, show: backup }
+  - { type: live, show: app, app: photo box, label: box }
+auth: { enabled: true, protect: map, password_hash: "HASH" }
+` + apps + secretMap
+	h, err := auth.HashPassword("correct horse")
+	if err != nil {
+		t.Fatal(err)
 	}
-	for _, body := range []string{"", "{", `{"v":2,"time":1800000000,"apps":[]}`, `[]`, `{"v":1,"apps":"x"}`, `{"v":1}` + strings.Repeat(" ", liveMaxSize)} {
-		if _, ok := readLive(liveFile(t, body), now); ok {
-			t.Errorf("%.20q is taken as a good file", body)
+	c := filepath.Join(t.TempDir(), "config.yml")
+	if err := os.WriteFile(c, []byte(strings.Replace(src, "HASH", h, 1)), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := config.Load(c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := New(cfg, "test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.col.dock != nil {
+		t.Error("it still talks to Docker")
+	}
+	look := func(member bool) string {
+		s.col.collect(context.Background())
+		b, _ := json.Marshal(s.status(false, member))
+		return string(b)
+	}
+	has := func(when, b string, want ...string) {
+		t.Helper()
+		for _, w := range want {
+			if !strings.Contains(b, w) {
+				t.Errorf("%s: no %s in %s", when, w, b)
+			}
 		}
 	}
-	if _, ok := readLive(t.TempDir(), now); ok {
-		t.Error("a folder is taken as a good file")
+	write(p, time.Now(), "up")
+	b := look(false)
+	has("fresh", b, `"docker":{"running":7,"total":9}`, `"value":"7 / 9"`, `"check":"none","server":"up"`, `"check":"none"}`,
+		`{"label":"last backup","value":"3h 0m ago","ring":-1,"state":"ok"}`, `{"label":"box","value":"up","ring":-1,"state":"ok"}`, `"key":"os"`)
+	for _, no := range []string{`"kernel"`, `"memory"`, "photo-box"} {
+		if strings.Contains(b, no) {
+			t.Errorf("a visitor gets %s", no)
+		}
 	}
-	if liveKey(" Photo Album ") != "photo-album" {
-		t.Error("the name in the file")
+	has("a member", look(true), `"key":"kernel"`, `"label":"memory"`)
+	write(p, time.Now(), "down")
+	has("down", look(false), `"server":"down"`, `"value":"down","ring":-1,"state":"bad"`)
+	write(p, time.Now().Add(-time.Hour), "up")
+	b = look(false)
+	has("an old file", b, `{"label":"box","value":"N/A","ring":-1,"state":"warn"}`, `"value":"4h 0m ago","ring":-1,"state":"warn"`)
+	if strings.Contains(b, `"docker"`) || strings.Contains(b, `"server":"up"`) {
+		t.Errorf("an old file still counts: %s", b)
 	}
+	if err := os.Remove(p); err != nil {
+		t.Fatal(err)
+	}
+	has("no file", look(false), `{"label":"last backup","value":"N/A","ring":-1,"state":"warn"}`)
 }

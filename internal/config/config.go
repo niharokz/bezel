@@ -75,9 +75,11 @@ type Server struct {
 	Tagline string   `yaml:"tagline"`
 	Show    []string `yaml:"show"`
 	Rings   []string `yaml:"rings"`
-	Disks   []Disk   `yaml:"disks"`
-	Network string   `yaml:"network_interface"` // "" = all except lo and docker bridges
-	Paths   Paths    `yaml:"paths"`
+	// LoginOnly are readings of show that only somebody with a login gets.
+	LoginOnly []string `yaml:"login_only"`
+	Disks     []Disk   `yaml:"disks"`
+	Network   string   `yaml:"network_interface"` // "" = all except lo and docker bridges
+	Paths     Paths    `yaml:"paths"`
 }
 
 type Disk struct {
@@ -97,6 +99,7 @@ type Docker struct {
 	Enabled bool   `yaml:"enabled"`
 	Socket  string `yaml:"socket"`
 	Proxy   string `yaml:"proxy"` // e.g. http://docker-socket-proxy:2375 instead of the socket
+	Live    bool   `yaml:"live"`  // count from the file of apps_live: no Docker access at all
 }
 
 type Auth struct {
@@ -125,6 +128,7 @@ type Link struct {
 	Description string `yaml:"description"` // one line under the name
 	Check       string `yaml:"check"`       // browser | none
 	Probe       string `yaml:"probe"`       // URL the server checks from inside, e.g. http://app:8080
+	Live        string `yaml:"live"`        // or an app in the file of apps_live: up or down without a request
 	LANOnly     bool   `yaml:"lan_only"`    // hide unless visiting from the home network
 }
 
@@ -161,6 +165,16 @@ func (c *Config) HasMap() bool {
 		return true
 	}
 	return slices.ContainsFunc(c.Apps, func(a App) bool { return len(a.Uses) > 0 })
+}
+
+// NeedsLive reports whether a count or a link reads the file of apps_live.
+func (c *Config) NeedsLive() bool {
+	if c.Docker.Enabled && c.Docker.Live {
+		return true
+	}
+	return slices.ContainsFunc(c.Groups, func(g Group) bool {
+		return slices.ContainsFunc(g.Links, func(l Link) bool { return l.Live != "" })
+	})
 }
 
 type PluginConfig struct {
@@ -318,6 +332,20 @@ func (c *Config) Validate() error {
 			bad("server.rings: %q can't be a ring (choose from %s)", k, strings.Join(RingKeys, ", "))
 		}
 	}
+	for _, k := range c.Server.LoginOnly {
+		switch {
+		case !slices.Contains(c.Server.Show, k):
+			bad("server.login_only: %q is not in server.show", k)
+		case slices.Contains(c.Server.Rings, k):
+			bad("server.login_only: %q is also a ring, which everybody sees", k)
+		}
+	}
+	if len(c.Server.LoginOnly) > 0 && !c.Auth.Enabled {
+		bad("server.login_only: needs auth.enabled: true")
+	}
+	if c.Docker.Live && c.Docker.Proxy != "" {
+		bad("docker: live and proxy are two ways to count; use one")
+	}
 	if len(c.Server.Disks) == 0 {
 		c.Server.Disks = []Disk{{Label: "disk", Path: "/"}}
 	}
@@ -382,6 +410,9 @@ func (c *Config) Validate() error {
 			default:
 				bad("%s: check must be browser or none", at)
 			}
+			if l.Probe != "" && l.Live != "" {
+				bad("%s: probe and live are two ways to check; use one", at)
+			}
 			if l.Probe != "" {
 				if u, err := url.Parse(l.Probe); err != nil || (u.Scheme != "http" && u.Scheme != "https") {
 					bad("%s: probe must be an http:// or https:// address", at)
@@ -421,11 +452,16 @@ func (c *Config) validateApps(bad func(string, ...any)) {
 	if c.HasMap() && !c.Auth.Enabled {
 		bad("data and apps.uses show how your server works inside: they need auth.enabled: true")
 	}
-	if c.AppsLive != "" && !c.Auth.Enabled {
+	if c.AppsLive == "" && c.NeedsLive() {
+		bad("docker.live and a link's live read the file of apps_live: set it")
+	}
+	// for a count, a link or the live plugin the file is enough; beside the apps it needs a login
+	used := c.NeedsLive() || slices.ContainsFunc(c.Plugins, func(p PluginConfig) bool { return p.On() && p.Type == "live" })
+	if c.AppsLive != "" && !c.Auth.Enabled && (len(c.Apps) > 0 || !used) {
 		bad("apps_live shows what runs in which version: it needs auth.enabled: true")
 	}
-	if c.AppsLive != "" && len(c.Apps) == 0 {
-		bad("apps_live: needs apps to show it with")
+	if c.AppsLive != "" && len(c.Apps) == 0 && !used {
+		bad("apps_live: needs apps to show it with, or docker.live, a link's live or the plugin live")
 	}
 
 	ids := map[string]bool{}

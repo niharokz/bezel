@@ -23,8 +23,14 @@ needs a login too.
 
 - Run the container as shipped: non-root, `read_only`, `cap_drop: [ALL]`,
   `no-new-privileges`.
-- Prefer a docker-socket-proxy (containers: read-only) over mounting the
-  Docker socket.
+- Give Bezel no Docker access: a small script or your deploy tool writes the
+  file of `apps_live`, and `docker.live: true` counts from it. If you can't,
+  prefer a docker-socket-proxy (containers: read-only) over the socket. The
+  socket is full control of the server, also when it is mounted read-only.
+- Put Bezel in a network of its own (`internal: true`) with only your reverse
+  proxy, and publish no port. Links then use `live` instead of `probe`.
+- Limit memory, CPU and processes, as in `docker-compose.example.yml`.
+- On a public page, put `os` and `kernel` in `server.login_only`.
 - With a password: set `auth.secret`, put Bezel behind HTTPS, and set
   `auth.trust_proxy: true` only when a proxy you control sets the client-IP
   headers.

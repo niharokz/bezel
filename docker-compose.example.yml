@@ -18,7 +18,8 @@ services:
       - /etc/hostname:/host/hostname:ro
       - /etc/os-release:/host/os-release:ro
       - /:/host/root:ro,rslave             # disk usage of the host's root filesystem
-      # Docker count (also set docker.enabled: true and add the group below):
+      # Docker count. Safest: apps_live with docker.live: true, then leave this out. The socket gives whoever breaks
+      # into Bezel the whole server, also with :ro. With it, set docker.enabled: true and add the group below:
       # - /var/run/docker.sock:/var/run/docker.sock:ro
     # group_add:
     #   - "${DOCKER_GID}"                  # the host's docker group: getent group docker | cut -d: -f3
@@ -26,3 +27,11 @@ services:
     cap_drop: [ALL]
     security_opt:
       - no-new-privileges:true
+    mem_limit: 128m
+    cpus: 1
+    pids_limit: 64
+    # A network with only your reverse proxy, and no way out (then take "ports" away and add the network to the proxy too):
+    # networks: [bezel]
+# networks:
+#   bezel:
+#     internal: true

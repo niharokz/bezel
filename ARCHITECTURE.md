@@ -14,6 +14,7 @@ How Bezel is put together, and why. For using it, see the [README](README.md).
 │   ├─ system    /proc, /sys, statfs, uname   → lines, rows, ring percentages   │
 │   ├─ docker    GET /containers/json (socket)→ running / total                 │
 │   ├─ checks    GET each link's `probe` URL  → up / down                       │
+│   ├─ live      the file of `apps_live`      → the same two, without a request │
 │   └─ plugins   Collect(ctx) on each         → readings (row or footer)        │
 │                          │                                                    │
 │                          ▼  snapshot (in memory, behind a RWMutex)            │
@@ -46,6 +47,7 @@ internal/
   system/             host vitals from /proc, /sys and syscalls
   docker/             container count over the Docker socket or a socket proxy
   checks/             server-side link probes
+  live/               reads and checks the file of apps_live
   plugin/             the plugin contract: Plugin, Reading, Options, registry
   auth/               password hashing, signed sessions, login rate limiting
   server/             collector loop, Status shape, HTTP handlers, PWA, icons
@@ -90,7 +92,8 @@ can't add HTML, CSS or JS, so every Bezel looks like Bezel and plugins can't
 inject anything into the page.
 
 **Stateless sessions.** The session cookie holds an expiry time and an
-HMAC-SHA256 of it, keyed with `auth.secret`. Nothing is stored server-side,
+HMAC-SHA256 of it, keyed with `auth.secret` and the password hash together, so
+a new password ends every session. Nothing is stored server-side,
 so the container stays read-only. Without a configured secret, a random one
 is made at start-up, which logs everyone out on restart (and says so in the
 log).
@@ -101,11 +104,19 @@ valid session. So it is not in the page source or in `/api/status` either. The
 config is refused when it has a map but no password.
 
 **What is up comes from a file.** `apps_live` names a small JSON file that
-another program writes (`internal/server/live.go`; format in the README). Bezel
-gets no access to Docker or a deploy tool for it. The file is read for each
-status of a logged-in visitor and nobody else, at most 256 KB. Nothing in it is
+another program writes (`internal/live`; format in the README). Bezel
+gets no access to Docker or a deploy tool for it. With `docker.live`, a link's
+`live` and the plugin `live`, the same file replaces the Docker socket, the
+probes and the folder of backups, so Bezel can run in a network without a way
+out. Versions and links are read only for a logged-in visitor. At most 256 KB. Nothing in it is
 trusted: states and places come from fixed lists, versions match a pattern,
 links are `https`. A missing or old file means "not known", never "up".
+
+**Guessing a password is slow for everybody together.** One password is checked
+at a time, and it counts as wrong before the check starts, so many requests at
+once get no extra tries. Five per 15 minutes for an IPv4 address or an IPv6
+/64 network. After 30 wrong ones from all addresses in 15 minutes each check
+takes 2 seconds longer, but nobody is locked out for what others do.
 
 ## The front end
 

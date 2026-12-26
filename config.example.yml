@@ -41,6 +41,10 @@ server:
   # than a public page usually should. "containers" needs docker.enabled.
   show: [os, kernel, cpu, memory, disk, load, uptime, temp]
 
+  # Of these, only after a login (needs auth.enabled). Exact versions help an
+  # attacker, so with a public page: [os, kernel]. Not for a reading with a ring.
+  login_only: []
+
   # Up to three rings around the middle. Any of: load, memory, disk, cpu_usage, swap
   rings: [load, memory, disk]
 
@@ -65,6 +69,7 @@ docker:
   enabled: false
   socket: /var/run/docker.sock
   proxy: ""                     # or a docker-socket-proxy URL, e.g. http://socket-proxy:2375
+  live: false                   # or true: count from the file of apps_live, without any access to Docker (safest)
 
 # ── Password: lock the whole page ───────────────────────────────────────────
 auth:
@@ -89,6 +94,7 @@ lan:
 #                           browser = the visitor's own browser checks the site and shows the response time
 #   probe                   an address Bezel checks from inside your network, e.g. http://app:8080
 #                           (counts as up if the browser check is blocked; any answer below 500 is up)
+#   live                    or instead of probe: the name of an app in the file of apps_live, so Bezel needs no network for it
 #   lan_url                 used instead of url when visiting from a lan.hosts address
 #   lan_only                true = only shown on the home network
 groups:
@@ -151,13 +157,16 @@ groups:
 #
 # After a login, also show beside each app: up or down, its version, and links
 # to its code. Another program writes this file; its format is in the README.
-# Needs auth.enabled: true. The path is relative to this file.
+# Beside apps it needs auth.enabled: true. The path is relative to this file.
+# The same file can give the container count (docker.live), a link's state
+# (live) and the readings of the plugin live: then Bezel needs no Docker socket,
+# no folder of backups and no network of its own.
 # apps_live: live/apps.json
 
 # ── Plugins: extra readings, drawn in the same style ───────────────────────
 # Every plugin takes: type (required), label, enabled (default true),
 # slot (row = a reading in the middle, footer = the bottom line).
-# Built in: kronos, backups, ollama, quotes, file, http, exec. See docs/plugins.md.
+# Built in: kronos, backups, live, ollama, quotes, file, http, exec. See docs/plugins.md.
 plugins:
   # - type: backups              # age of the newest file in a folder
   #   label: last backup
@@ -165,6 +174,10 @@ plugins:
   #   match: "*.tar.gz"          # optional filename pattern
   #   warn_after: 36h
   #   bad_after: 72h
+
+  # - type: live                 # from the file of apps_live, without a folder or a network
+  #   label: last backup
+  #   show: backup               # or: show: app, with app: photos (is it up?)
 
   # - type: kronos               # last night's run of a job log in Kronos format
   #   label: nightly

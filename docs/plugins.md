@@ -69,6 +69,19 @@ reports the night before.
 
 Only the age is shown, never file names.
 
+### `live`: the last backup or an app, from the file of `apps_live`
+
+| Option | Default | |
+|---|---|---|
+| `show` | required | `backup` = the age of the newest backup, `app` = whether an app is up |
+| `app` | | with `show: app`: its name in the file, e.g. `photos` |
+| `warn_after`, `bad_after` | `36h`, `72h` | for `backup`, as above |
+| label | `last backup`, or the app's name | |
+
+Another program writes the file ([its format](../README.md#apps-and-the-map)),
+so Bezel needs no folder of backups, no Docker and no network. If the file is
+older than 5 minutes, an app is `N/A` and the backup's age is amber.
+
 ### `ollama`: the loaded local model
 
 | Option | Default | |

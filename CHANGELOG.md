@@ -6,6 +6,26 @@ All notable changes to Bezel. The format follows
 
 ## [Unreleased]
 
+## [1.0.6] — 2026-12-26
+
+Bezel can now run without Docker access and without internet, and guessing its password got much harder. You log in once more.
+
+### Added
+- `docker.live: true`: the container count comes from the file of `apps_live`,
+  so the Docker socket is not needed. Also a link's `live` (instead of `probe`)
+  and the plugin `live` (last backup, or whether an app is up).
+- `server.login_only`: readings that only somebody with a login gets, such as
+  `[os, kernel]`.
+- The example compose file limits memory, CPU and processes.
+
+### Security
+- Built with Go 1.27.5. Go 1.24 gets no fixes any more.
+- Many passwords sent at once got more than 5 tries. Now one is checked at a
+  time, an IPv6 network (/64) counts as one address, and guessing from many
+  addresses together gets slow.
+- A new password ends every login. Because of that, everybody logs in once more
+  after this update.
+
 ## [1.0.5] — 2026-12-26
 
 The README now shows Bezel in motion, and there is a made-up demo to try. The dashboard itself is unchanged.

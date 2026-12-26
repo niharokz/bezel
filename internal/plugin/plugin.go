@@ -52,6 +52,7 @@ type Env struct {
 	Location *time.Location // the configured time zone
 	HTTP     *http.Client   // a client with a sensible timeout
 	Label    string         // the label from config.yml ("" if not set)
+	Live     string         // the file of apps_live ("" if not set)
 }
 
 type Factory func(o Options, env Env) (Plugin, error)

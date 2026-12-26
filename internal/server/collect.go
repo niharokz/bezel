@@ -11,6 +11,7 @@ import (
 	"gitlab.com/niharokz/bezel/internal/checks"
 	"gitlab.com/niharokz/bezel/internal/config"
 	"gitlab.com/niharokz/bezel/internal/docker"
+	"gitlab.com/niharokz/bezel/internal/live"
 	"gitlab.com/niharokz/bezel/internal/plugin"
 	"gitlab.com/niharokz/bezel/internal/system"
 )
@@ -21,6 +22,7 @@ type snapshot struct {
 	running, total int
 	dockerOK       bool
 	probes         map[string]string // probe URL → up | down
+	live           live.File         // what apps_live says, when a count or a link needs it
 	rows, footer   []plugin.Reading
 	at             time.Time
 }
@@ -43,7 +45,7 @@ type collector struct {
 
 func newCollector(cfg *config.Config) (*collector, error) {
 	c := &collector{cfg: cfg, sys: system.New(cfg.Server)}
-	if cfg.Docker.Enabled {
+	if cfg.Docker.Enabled && !cfg.Docker.Live {
 		c.dock = docker.New(cfg.Docker.Socket, cfg.Docker.Proxy)
 	}
 	httpc := &http.Client{Timeout: 5 * time.Second}
@@ -51,7 +53,7 @@ func newCollector(cfg *config.Config) (*collector, error) {
 		if !pc.On() {
 			continue
 		}
-		p, err := plugin.New(pc.Type, plugin.Options(pc.Options), plugin.Env{Location: cfg.Location, HTTP: httpc, Label: pc.Label})
+		p, err := plugin.New(pc.Type, plugin.Options(pc.Options), plugin.Env{Location: cfg.Location, HTTP: httpc, Label: pc.Label, Live: cfg.AppsLive})
 		if err != nil {
 			return nil, fmt.Errorf("plugins[%d] (%s): %w", i, pc.Type, err)
 		}
@@ -106,6 +108,17 @@ func (c *collector) collect(parent context.Context) {
 			}
 			s.running, s.total, s.dockerOK = r, t, true
 		}()
+	}
+
+	if c.cfg.NeedsLive() {
+		f, err := live.Read(c.cfg.AppsLive, time.Now())
+		if err != nil {
+			log.Printf("apps_live: %v", err)
+		}
+		s.live = f
+		if n := f.Containers; n != nil && c.cfg.Docker.Enabled && c.cfg.Docker.Live {
+			s.running, s.total, s.dockerOK = n.Running, n.Total, true
+		}
 	}
 
 	var urls []string
