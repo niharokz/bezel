@@ -6,6 +6,15 @@ All notable changes to Bezel. The format follows
 
 ## [Unreleased]
 
+## [1.0.3] — 2026-12-26
+
+After a login, each app on the second side also shows if it is up, its version, and links to its code.
+
+### Added
+- **What is up** (`apps_live`, optional): a small file that another program
+  writes. An app that is down turns red on the dial. Visitors get none of it.
+  The format is in the README.
+
 ## [1.0.2] — 2026-12-26
 
 Bezel has a new logo, which is also its phone icon, and when you change your own logo, visitors see it at once.

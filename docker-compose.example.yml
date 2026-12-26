@@ -13,6 +13,7 @@ services:
     volumes:
       - ./config.yml:/config/config.yml:ro
       # - ./logo:/config/logo:ro           # if logo.image points at logo/...
+      # - ./live:/config/live:ro           # for apps_live: the folder, not the file
       # Host details (point server.paths and server.disks at these):
       - /etc/hostname:/host/hostname:ro
       - /etc/os-release:/host/os-release:ro

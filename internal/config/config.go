@@ -45,6 +45,7 @@ type Config struct {
 	Footer      Footer         `yaml:"footer"`
 	Apps        []App          `yaml:"apps"`
 	Data        []DataGroup    `yaml:"data"`
+	AppsLive    string         `yaml:"apps_live"` // a file that says which apps are up, and their versions
 
 	// Dir is the folder config.yml lives in; relative paths resolve from here.
 	Dir      string         `yaml:"-"`
@@ -256,6 +257,9 @@ func (c *Config) finish() error {
 			return fmt.Errorf("logo.image: %v", err)
 		}
 	}
+	if c.AppsLive != "" && !filepath.IsAbs(c.AppsLive) {
+		c.AppsLive = filepath.Join(c.Dir, c.AppsLive)
+	}
 	for i, p := range c.Plugins {
 		for k, v := range p.Options {
 			// Relative paths in plugin options resolve next to config.yml.
@@ -416,6 +420,12 @@ func (c *Config) validateApps(bad func(string, ...any)) {
 	}
 	if c.HasMap() && !c.Auth.Enabled {
 		bad("data and apps.uses show how your server works inside: they need auth.enabled: true")
+	}
+	if c.AppsLive != "" && !c.Auth.Enabled {
+		bad("apps_live shows what runs in which version: it needs auth.enabled: true")
+	}
+	if c.AppsLive != "" && len(c.Apps) == 0 {
+		bad("apps_live: needs apps to show it with")
 	}
 
 	ids := map[string]bool{}

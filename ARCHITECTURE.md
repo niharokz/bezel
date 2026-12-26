@@ -100,6 +100,13 @@ is open and `gate` lets everybody through; `status()` puts `map` in only for a
 valid session. So it is not in the page source or in `/api/status` either. The
 config is refused when it has a map but no password.
 
+**What is up comes from a file.** `apps_live` names a small JSON file that
+another program writes (`internal/server/live.go`; format in the README). Bezel
+gets no access to Docker or a deploy tool for it. The file is read for each
+status of a logged-in visitor and nobody else, at most 256 KB. Nothing in it is
+trusted: states and places come from fixed lists, versions match a pattern,
+links are `https`. A missing or old file means "not known", never "up".
+
 ## The front end
 
 Plain ES modules, no build step. The server rewrites `from "./x.js"` to

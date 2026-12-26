@@ -33,6 +33,7 @@ func TestAppsAreOptionalAndMapNeedsLogin(t *testing.T) {
 		"nothing new":       link,
 		"apps, no map":      link + "apps:\n  - { name: Pad }\n",
 		"map with a login":  link + login + appMap,
+		"what is up":        link + login + appMap + "apps_live: live/apps.json\n",
 		"whole page locked": link + strings.Replace(login, "  protect: map\n", "", 1) + appMap,
 	} {
 		if err := validate(t, src); err != nil {
@@ -46,6 +47,8 @@ func TestAppsMistakes(t *testing.T) {
 		"need auth.enabled":        link + appMap,
 		"protect: map needs data":  link + login,
 		"must be page or map":      link + strings.Replace(login, "protect: map", "protect: maps", 1) + appMap,
+		"needs apps to show":       link + strings.Replace(login, "map", "page", 1) + "apps_live: live/apps.json\n",
+		"it needs auth.enabled":    link + "apps:\n  - { name: Pad }\napps_live: live/apps.json\n",
 		"is not in data":           link + login + strings.Replace(appMap, "data: notes", "data: note", 1),
 		"reads, writes or both":    link + login + strings.Replace(appMap, "how: both", "how: rw", 1),
 		"name \"pad\" is used":     link + "apps:\n  - { name: Pad }\n  - { name: pad }\n",

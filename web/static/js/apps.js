@@ -1,23 +1,27 @@
 // The apps side: what each app does, and, after a login, the map of the
 // data it reads and writes. Turn to an app to see its data; press a piece of
-// data to see every app that uses it.
+// data to see every app that uses it. With apps_live a member also sees if an
+// app is up, its version and where its code is.
 import { $, $$, esc, mod } from "./util.js";
 import { createDial } from "./dial.js";
 
 const WORD = { reads: "reads", writes: "writes", both: "reads + writes" };
 const COUNT = { writes: n => n === 1 ? "writes" : "write", both: n => n === 1 ? "reads + writes" : "read + write", reads: n => n === 1 ? "reads" : "read" };
 
+const STATE = { up: ["ok", "up"], starting: ["warn", "starting"], sick: ["bad", "not healthy"], down: ["bad", "down"], unknown: ["", "not known"] };
+
 export function createApps({ data, active, flip, onTurn }) {
   const apps = data.apps, map = data.map, inst = $("#appInst"), body = $("#appsBody"), panel = $("#panel"), mid = $("#appMid"), wires = $("#wires");
   const uses = i => new Map((map?.uses[i] || []).map(u => [u.data, u]));
   const names = new Map((map?.data || []).flatMap(g => g.items).map(d => [d.id, d.name]));
+  let live = apps.map(a => a.live); // undefined for a visitor, and for an app that is not in the file
   let picked = null; // the piece of data that was pressed
   body.classList.toggle("mapped", !!map);
   inst.classList.toggle("few", apps.length <= 14);
 
   if (map) {
-    panel.style.setProperty("--rows", names.size + map.data.length * .9 + 1);
-    panel.innerHTML = map.data.map(g => `<h2>${esc(g.title)}</h2><div class="datas">${g.items.map(d =>
+    panel.style.setProperty("--rows", names.size + map.data.length * .9 + 1 + (live.some(Boolean) ? 1.6 : 0));
+    panel.innerHTML = (live.some(Boolean) ? `<div class="live"></div>` : "") + map.data.map(g => `<h2>${esc(g.title)}</h2><div class="datas">${g.items.map(d =>
       `<button class="data" data-id="${esc(d.id)}" aria-pressed="false"><b>${esc(d.name)}</b><span></span></button>`).join("")}</div>`).join("") +
       `<p class="key"><i class="reads"></i>reads<i class="writes"></i>writes<i class="both"></i>reads + writes</p>`;
     panel.addEventListener("click", e => {
@@ -34,12 +38,23 @@ export function createApps({ data, active, flip, onTurn }) {
   });
   const remember = () => history.replaceState(null, "", "#apps/" + encodeURIComponent(apps[dial.sel].name));
 
+  // One line: up or not, the versions, the pages. Empty when nothing is known of the app.
+  function liveLine(l) {
+    if (!l) return "";
+    const [cls, word] = STATE[l.state] || [], out = [];
+    if (word) out.push(`<b class="${cls}"><i></i>${word}</b>`);
+    if (l.version) out.push(`<span>${l.phone ? "server " : "version "}${esc(l.version)}</span>`);
+    if (l.phone) out.push(`<span>phone app ${esc(l.phone)}</span>`);
+    return `<p>${out.join("")}</p>` + (l.links ? `<p>${l.links.map(k => `<a href="${esc(k.url)}" target="_blank" rel="noopener">${esc(k.name)}</a>`).join("")}</p>` : "");
+  }
+
   function paint() {
     const a = apps[dial.sel], mine = uses(dial.sel);
     apps.forEach((_, i) => {
       const how = picked && uses(i).get(picked)?.how, el = dial.stopEl(i);
       el.classList.remove("reads", "writes", "both", "dim");
       if (picked) el.classList.add(how || "dim");
+      el.classList.toggle("trouble", !picked && ["sick", "down"].includes(live[i]?.state));
     });
     if (picked) {
       const n = { writes: 0, both: 0, reads: 0 };
@@ -49,6 +64,8 @@ export function createApps({ data, active, flip, onTurn }) {
       mid.innerHTML = `<b>${esc(a.name)}</b><span>${esc(a.short)}</span>` + (map ? `<em>${mine.size} ${mine.size === 1 ? "connection" : "connections"}</em>` : "");
     }
     if (map) {
+      const line = picked ? "" : liveLine(live[dial.sel]), box = $(".live", panel);
+      if (box && box.dataset.line !== line) { box.innerHTML = line; box.dataset.line = line; } // a link that has the focus keeps it
       $$(".data", panel).forEach(b => {
         const u = picked ? null : mine.get(b.dataset.id), on = b.dataset.id === picked;
         b.className = "data " + (u ? u.how : on ? "on" : "");
@@ -57,7 +74,8 @@ export function createApps({ data, active, flip, onTurn }) {
       });
     } else {
       panel.innerHTML = `<h1>${esc(a.name)}</h1>${a.short ? `<h2>${esc(a.short)}</h2>` : ""}<p>${esc(a.what)}</p>` +
-        (a.source ? `<a href="${esc(a.source)}" target="_blank" rel="noopener">The source code is public</a>` : "");
+        (live[dial.sel] ? `<div class="live">${liveLine(live[dial.sel])}</div>` : "") +
+        (a.source && !live[dial.sel]?.links ? `<a href="${esc(a.source)}" target="_blank" rel="noopener">The source code is public</a>` : "");
     }
     wire();
   }
@@ -82,6 +100,14 @@ export function createApps({ data, active, flip, onTurn }) {
 
   return {
     wire,
+    // fresh numbers; without a connection nobody knows what is up
+    update(next, offline) {
+      live = apps.map((a, i) => {
+        const l = next ? next[i]?.live : live[i];
+        return l && offline && l.state ? { ...l, state: "unknown" } : l;
+      });
+      if (live.some(Boolean)) paint();
+    },
     shown() { paint(); remember(); },
     start(name) { const i = apps.findIndex(a => a.name === name); dial.select(i > 0 ? i : 0); },
     key(e) {

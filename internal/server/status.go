@@ -33,6 +33,7 @@ type app struct {
 	Short  string `json:"short"`
 	What   string `json:"what"`
 	Source string `json:"source,omitempty"`
+	Live   *live  `json:"live,omitempty"` // only with a login
 }
 
 // appMap is which app uses which data. Uses has one list per app, in order.
@@ -195,7 +196,10 @@ func (s *Server) status(lan, member bool) Status {
 		}
 	}
 	for _, a := range cfg.Apps {
-		st.Apps = append(st.Apps, app{a.Name, a.Short, a.Description, a.Source})
+		st.Apps = append(st.Apps, app{Name: a.Name, Short: a.Short, What: a.Description, Source: a.Source})
+	}
+	if member && cfg.AppsLive != "" {
+		s.addLive(st.Apps)
 	}
 	if member && cfg.HasMap() {
 		m := &appMap{Data: []dataGroup{}, Uses: [][]use{}}

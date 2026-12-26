@@ -148,6 +148,11 @@ groups:
 #   - title: Outside
 #     items:
 #       - { id: mail, name: Mail }
+#
+# After a login, also show beside each app: up or down, its version, and links
+# to its code. Another program writes this file; its format is in the README.
+# Needs auth.enabled: true. The path is relative to this file.
+# apps_live: live/apps.json
 
 # ── Plugins: extra readings, drawn in the same style ───────────────────────
 # Every plugin takes: type (required), label, enabled (default true),

@@ -88,8 +88,10 @@ async function refresh() {
     const byLabel = new Map(next.groups.flatMap(g => g.links).map(l => [l.label, l]));
     stops.forEach(s => { if (!s.core && byLabel.has(s.label)) s.server = byLabel.get(s.label).server; });
     dial.setRings(next.rings);
+    if (flip) apps.update(next.apps, offline);
   } catch {
     offline = true;
+    if (flip) apps.update(null, true);
   }
   $("#offline").hidden = !offline;
   if (stops[dial.sel].core || flip) repaint();

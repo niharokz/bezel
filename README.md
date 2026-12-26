@@ -163,6 +163,39 @@ apps:
       - { data: pictures, how: both, note: albums }    # how: reads, writes or both
 ```
 
+#### What is up, and in which version
+
+With `apps_live: live/apps.json`, someone who is logged in also sees beside
+each app whether it is up, its version, and links to its code. Visitors get
+none of it. Bezel only reads the file; a script or your deploy tool writes it:
+
+```json
+{
+  "v": 1,
+  "time": 1767000000,
+  "apps": [
+    {
+      "name": "photos",
+      "state": "up",
+      "version": "2.1.0",
+      "phone": "2.1.0",
+      "links": [{ "place": "gitlab", "url": "https://gitlab.com/example/photos" }]
+    }
+  ]
+}
+```
+
+- `time`: when it was written, in seconds since 1970. After 5 minutes without
+  a new one, the state becomes "not known".
+- `name`: the app's name in small letters, with `-` for a space.
+- `state`: `up`, `starting`, `sick` or `down`; empty for an app that does not
+  run on the server.
+- `version`, `phone` (the version of its phone app) and `links` can be left
+  out. `place` is `gitlab`, `github` or `codeberg`.
+
+Write a new file and rename it over the old one. In Docker, mount the folder
+and not the file, or Bezel keeps seeing the old one.
+
 Bezel refuses to start on a mistake and says exactly what's wrong, for
 example `groups[0].links[2]: url must start with https://, http:// or mailto:`.
 Unknown settings are errors too, so typos don't go unnoticed.
