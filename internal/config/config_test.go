@@ -69,7 +69,7 @@ func TestUnknownKeyIsReported(t *testing.T) {
 }
 
 func TestExampleConfigsLoad(t *testing.T) {
-	for _, p := range []string{"../../config.example.yml", "../../deploy/nimory/config.yml"} {
+	for _, p := range []string{"../../config.example.yml", "../../docs/demo.yml", "../../deploy/nimory/config.yml"} {
 		if _, err := os.Stat(p); err != nil {
 			continue
 		}

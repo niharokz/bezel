@@ -6,6 +6,14 @@ All notable changes to Bezel. The format follows
 
 ## [Unreleased]
 
+## [1.0.5] — 2026-12-26
+
+The README now shows Bezel in motion, and there is a made-up demo to try. The dashboard itself is unchanged.
+
+### Added
+- A made-up home server to try both sides of the dial: `docs/demo.yml`. The
+  README shows it in motion.
+
 ## [1.0.4] — 2026-12-26
 
 Bezel gets a release page for every version, with ready binaries and a container image to try it without building it.

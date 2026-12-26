@@ -1,0 +1,114 @@
+# A made-up home server, to see both sides of the dial without setting anything up:
+#
+#   go run ./cmd/bezel -config docs/demo.yml        then open http://localhost:4781
+#
+# Press f (or the crown at the edge) to turn it over. The map of the data asks for the password: demo-password
+# Do not use this file for a real page: everybody knows its password.
+title: harbor
+logo: { emoji: "⚓" }
+theme: { default: auto }
+
+server:
+  name: harbor
+  tagline: A small server in a cupboard
+  show: [os, cpu, memory, disk, load, uptime]
+  rings: [load, memory, disk]
+  disks:
+    - { label: disk, path: / }
+
+auth:
+  enabled: true
+  protect: map
+  password_hash: "pbkdf2-sha256$600000$94oymUsdcOb1LfLFfpqByw$zc7frMeKYCzOMhOWNrqn9sLVcJiI3GgOuCFrzCgYRO0"
+
+groups:
+  - title: at home
+    links:
+      - { label: photos, name: Photos, url: "https://photos.example.com", description: The family photo library }
+      - { label: notes, name: Notes, url: "https://notes.example.com", description: Notes and to-dos }
+      - { label: films, name: Films, url: "https://films.example.com", description: Movie night }
+      - { label: recipes, name: Recipes, url: "https://recipes.example.com", description: What is for dinner }
+      - { label: budget, name: Budget, url: "https://budget.example.com", description: Where the money went }
+  - title: elsewhere
+    links:
+      - { label: blog, name: Blog, url: "https://blog.example.com", description: Writing }
+      - { label: code, name: Code, url: "https://code.example.com", description: Projects }
+      - { label: mail, name: say hi, url: "mailto:hello@example.com", description: Get in touch }
+
+data:
+  - title: On the server
+    items:
+      - { id: pictures, name: Pictures }
+      - { id: notes, name: Notes }
+      - { id: events, name: Events }
+      - { id: money, name: Money }
+      - { id: media, name: Films and music }
+      - { id: sensors, name: Sensor log }
+      - { id: archive, name: Backups }
+  - title: Outside
+    items:
+      - { id: bank, name: Bank export }
+      - { id: weather, name: Weather service }
+      - { id: phone, name: Phone messages }
+
+apps:
+  - name: Photos
+    short: The family album
+    description: Keeps every photo of the family, and finds them again by place, date or face.
+    uses:
+      - { data: pictures, how: both, note: albums }
+      - { data: events, how: reads, note: names the trips }
+  - name: Notes
+    short: Notes and to-dos
+    description: Plain text notes that open on every device.
+    uses:
+      - { data: notes, how: both, note: every note }
+      - { data: events, how: writes, note: dates you type }
+  - name: Calendar
+    short: Who is where
+    description: One calendar for the whole family, with a message in the morning.
+    uses:
+      - { data: events, how: both, note: all events }
+      - { data: weather, how: reads, note: rain or not }
+      - { data: phone, how: writes, note: morning message }
+  - name: Recipes
+    short: What is for dinner
+    description: Recipes from three grandmothers, and a shopping list.
+    uses:
+      - { data: notes, how: both, note: shopping list }
+      - { data: pictures, how: reads, note: of the food }
+  - name: Budget
+    short: Where the money went
+    description: Reads the bank's export once a week and sorts it.
+    uses:
+      - { data: bank, how: reads, note: once a week }
+      - { data: money, how: both, note: all entries }
+      - { data: phone, how: writes, note: large payments }
+  - name: Films
+    short: Movie night
+    description: Films and series on every screen in the house.
+    uses:
+      - { data: media, how: reads, note: plays it }
+  - name: Music
+    short: Every room
+    description: The old CD collection, in the kitchen too.
+    uses:
+      - { data: media, how: reads, note: plays it }
+  - name: House
+    short: Lights and heating
+    description: Turns the heating down when nobody is home.
+    uses:
+      - { data: sensors, how: both, note: every minute }
+      - { data: weather, how: reads, note: frost }
+      - { data: events, how: reads, note: holidays }
+      - { data: phone, how: writes, note: open window }
+  - name: Backup
+    short: Every night at three
+    description: Packs everything that cannot be bought again, and checks that it opens.
+    uses:
+      - { data: pictures, how: reads, note: new ones }
+      - { data: notes, how: reads, note: all }
+      - { data: events, how: reads, note: all }
+      - { data: money, how: reads, note: all }
+      - { data: archive, how: writes, note: 30 days }
+      - { data: phone, how: writes, note: if it fails }

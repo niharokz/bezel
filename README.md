@@ -9,10 +9,14 @@ click, a scroll, a drag or the arrow keys; whatever sits under the needle shows
 in the middle: your server's vitals, or a link with a live check of whether
 it's up. One small Go binary, one config file, no database, no dependencies.
 
-![Bezel on a desktop, showing the server stop](docs/screenshots/dial-dark.webp)
+![Turning the dial, then turning it over to see the apps and the data they use](docs/screenshots/demo.webp)
+
+*Everything in it is made up. To try it yourself with Go 1.24 or newer:
+`go run ./cmd/bezel -config docs/demo.yml`, then open `http://localhost:4781`.*
 
 | | |
 |---|---|
+| ![The server's vitals in the middle](docs/screenshots/dial-dark.webp) | ![The gold theme](docs/screenshots/dial-gold.webp) |
 | ![A link stop with a live response time](docs/screenshots/dial-link.webp) | ![The paper theme](docs/screenshots/dial-light.webp) |
 | ![The theme menu](docs/screenshots/themes.webp) | ![The password screen](docs/screenshots/login.webp) |
 
