@@ -45,13 +45,13 @@ func New(cfg *config.Config, version string) (*Server, error) {
 		return nil, err
 	}
 	s := &Server{cfg: cfg, col: col, tmpl: tmpl, static: static, version: version}
-	s.assetVer = assetVersion(static, version)
+	if s.icons, err = buildIcons(cfg, static, s.appColor()); err != nil {
+		return nil, err
+	}
+	s.assetVer = assetVersion(static, version, s.icons.logo)
 	s.js = versionImports(static, s.assetVer)
 	if cfg.Auth.Enabled {
 		s.auth = auth.New(cfg.Auth.PasswordHash, cfg.Auth.Secret, cfg.Auth.SessionDays, cfg.Auth.TrustProxy)
-	}
-	if s.icons, err = buildIcons(cfg, static, s.appColor()); err != nil {
-		return nil, err
 	}
 	return s, nil
 }
@@ -279,11 +279,12 @@ func versionImports(static fs.FS, v string) map[string][]byte {
 
 var importRE = regexp.MustCompile(`from "\./([a-z0-9_-]+)\.js"`)
 
-// assetVersion changes whenever any embedded file or the version changes,
-// so browsers and the service worker pick up new files after an upgrade.
-func assetVersion(static fs.FS, version string) string {
+// assetVersion changes whenever any embedded file, the logo file or the version
+// changes, so browsers and the service worker pick up new files at once.
+func assetVersion(static fs.FS, version string, logo []byte) string {
 	h := sha256.New()
 	h.Write([]byte(version))
+	h.Write(logo)
 	_ = fs.WalkDir(static, ".", func(p string, d fs.DirEntry, err error) error {
 		if err == nil && !d.IsDir() {
 			b, _ := fs.ReadFile(static, p)

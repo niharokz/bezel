@@ -6,6 +6,18 @@ All notable changes to Bezel. The format follows
 
 ## [Unreleased]
 
+## [1.0.2] — 2026-12-26
+
+Bezel has a new logo, which is also its phone icon, and when you change your own logo, visitors see it at once.
+
+### Changed
+- The built-in phone icons show the new logo: a watch bezel with a needle. A logo of
+  your own (`logo` in `config.yml`) still comes first.
+
+### Fixed
+- A changed logo file could stay hidden for up to a day, because browsers kept
+  the old picture. It now shows after a restart of Bezel.
+
 ## [1.0.1] — 2026-12-26
 
 The dial has a second side: turn it over like a pocket watch to read what each app does, and after a login see which data it uses.

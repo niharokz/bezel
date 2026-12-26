@@ -1,5 +1,7 @@
 # Bezel
 
+<img src="assets/logo.svg" width="96" align="right" alt="Bezel logo: a watch bezel with twelve marks and a needle">
+
 **A homelab dashboard you turn, not scroll.**
 
 Bezel shows your server and your links on a single rotary dial. Turn it with a
