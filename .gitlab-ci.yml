@@ -1,12 +1,9 @@
-# Bezel on GitLab: a push or a merge request starts nothing. The checks run on the maintainer's own server
-# (relay-check) before a version is offered, and Relay builds the release there.
+# Bezel on GitLab: a push or a merge request starts nothing. The checks run on the maintainer's own server before a version
+# goes live there. Its tag vX.Y.Z then starts, with GitLab's own short-lived key and on GitLab's machines:
 #
-#   a tag vX.Y.Z
-#     container      the image → registry.gitlab.com/niharokz/bezel. The one job that starts by itself: the registry
-#                    takes GitLab's own short-lived token here, the server would need a permanent one
-#     release-files  waits for ▶: the second way, for the day the server cannot release. Binaries, built by the
-#                    runner "bezel-app" → package registry
-#     release        after release-files: the GitLab release with download links
+#   release-files  the binaries and SHA256SUMS → package registry
+#   release        the release page, with the CHANGELOG section and links to them
+#   container      the image → registry.gitlab.com/niharokz/bezel
 stages: [build, release]
 
 workflow:
@@ -15,17 +12,12 @@ workflow:
 
 release-files:
   stage: build
-  tags: [bezel-app]                       # the homelab runner (gtlbrunner)
-  image: bezel-builder:1                  # = gtlbrunner apps/bezel/compose.yml
-  timeout: 1h
-  rules:
-    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
-      when: manual                    # Relay releases; start it by hand only when Relay cannot
+  image: golang:1.24
+  timeout: 30m
   variables:
-    BUILD_CACHE: /build-cache
-    GIT_CLEAN_FLAGS: -ffdx
+    BUILD_CACHE: /tmp/build-cache
   script:
-    - bash scripts/build-in-container.sh ci
+    - sh scripts/build-in-container.sh
     - sh scripts/upload-release.sh
   artifacts:
     paths: [dist/release/, release-notes.md]
@@ -34,7 +26,7 @@ release-files:
 
 release:
   stage: release
-  image: registry.gitlab.com/gitlab-org/release-cli:latest
+  image: registry.gitlab.com/gitlab-org/cli:latest
   needs: [release-files]
   script: ['echo "release $CI_COMMIT_TAG"']
   release:

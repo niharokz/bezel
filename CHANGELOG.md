@@ -6,6 +6,15 @@ All notable changes to Bezel. The format follows
 
 ## [Unreleased]
 
+## [1.0.4] — 2026-12-26
+
+Bezel gets a release page for every version, with ready binaries and a container image to try it without building it.
+
+### Added
+- A version's tag builds the Linux binaries (amd64, arm64, armv7) with
+  `SHA256SUMS`, and the image `registry.gitlab.com/niharokz/bezel` (amd64). The
+  release page has its notes; GitHub has a page too, which links to the files.
+
 ## [1.0.3] — 2026-12-26
 
 After a login, each app on the second side also shows if it is up, its version, and links to its code.

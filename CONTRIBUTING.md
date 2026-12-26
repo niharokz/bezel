@@ -64,15 +64,15 @@ its options in `docs/plugins.md` and `config.example.yml`.
 ## Releases (maintainer)
 
 1. Set `VERSION` and move the **Unreleased** notes to a `## [X.Y.Z] — date`
-   section in `CHANGELOG.md`; commit and push `main`.
-2. `git tag -a vX.Y.Z -m "Bezel X.Y.Z" && git push origin vX.Y.Z`.
+   section in `CHANGELOG.md`, and commit.
+2. The maintainer's own server runs the checks (`gofmt`, `go vet`, `go test`),
+   puts the version live there, and pushes `main` and the tag `vX.Y.Z`.
 
-A push starts nothing on GitLab: the maintainer's own server runs the checks
-(`gofmt`, `go vet`, `go test`) before a release. The tag pushes the container
-image. The binaries are built on that server, or with ▶ on the job
-`release-files` (`scripts/build-in-container.sh` inside `docker/builder`, the
-`bezel-app` runner), which uploads them with `SHA256SUMS` and creates the
-GitLab release. The same build runs anywhere with Docker:
+A push starts nothing on GitLab. The tag builds the binaries
+(`scripts/build-in-container.sh`), makes the release page with them and
+`SHA256SUMS`, and pushes the container image. GitHub makes a page of its own
+(`.github/workflows/release.yml`) that links to those files.
+The same build runs anywhere with Docker:
 
 ```sh
 docker build -t bezel-builder docker/builder

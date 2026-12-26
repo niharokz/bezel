@@ -68,6 +68,9 @@ Open `http://<server>:4781`. Check your config at any time:
 docker exec bezel /app/bezel check
 ```
 
+There is also a ready image for 64-bit PCs and servers (amd64). To use it, put
+`image: registry.gitlab.com/niharokz/bezel:latest` in place of `build: .`.
+
 ### Pointing Bezel at the host
 
 Inside a container, Bezel reads memory, load, uptime and CPU straight from
