@@ -43,6 +43,8 @@ type Config struct {
 	Groups      []Group        `yaml:"groups"`
 	Plugins     []PluginConfig `yaml:"plugins"`
 	Footer      Footer         `yaml:"footer"`
+	Apps        []App          `yaml:"apps"`
+	Data        []DataGroup    `yaml:"data"`
 
 	// Dir is the folder config.yml lives in; relative paths resolve from here.
 	Dir      string         `yaml:"-"`
@@ -98,6 +100,7 @@ type Docker struct {
 
 type Auth struct {
 	Enabled      bool   `yaml:"enabled"`
+	Protect      string `yaml:"protect"`       // page (default) or map
 	PasswordHash string `yaml:"password_hash"` // from `bezel hash-password`
 	SessionDays  int    `yaml:"session_days"`
 	Secret       string `yaml:"secret"`      // signs session cookies; set it to survive restarts
@@ -122,6 +125,41 @@ type Link struct {
 	Check       string `yaml:"check"`       // browser | none
 	Probe       string `yaml:"probe"`       // URL the server checks from inside, e.g. http://app:8080
 	LANOnly     bool   `yaml:"lan_only"`    // hide unless visiting from the home network
+}
+
+// App is a stop on the other side of the dial: what a program does, and
+// which data it reads and writes. Uses is only ever sent after a login.
+type App struct {
+	Name        string `yaml:"name"`
+	Short       string `yaml:"short"`       // a few words, under the name
+	Description string `yaml:"description"` // two or three sentences
+	Source      string `yaml:"source"`      // where its source code is
+	Uses        []Use  `yaml:"uses"`
+}
+
+type Use struct {
+	Data string `yaml:"data"` // an id from data
+	How  string `yaml:"how"`  // reads | writes | both
+	Note string `yaml:"note"` // a few words
+}
+
+// DataGroup is a titled block of the map.
+type DataGroup struct {
+	Title string     `yaml:"title"`
+	Items []DataItem `yaml:"items"`
+}
+
+type DataItem struct {
+	ID   string `yaml:"id"`
+	Name string `yaml:"name"`
+}
+
+// HasMap reports whether there is anything that only a login may show.
+func (c *Config) HasMap() bool {
+	if len(c.Data) > 0 {
+		return true
+	}
+	return slices.ContainsFunc(c.Apps, func(a App) bool { return len(a.Uses) > 0 })
 }
 
 type PluginConfig struct {
@@ -196,7 +234,7 @@ func Defaults() *Config {
 			Paths: Paths{Proc: "/proc", Sys: "/sys", OSRelease: "/etc/os-release", Hostname: "/etc/hostname"},
 		},
 		Docker: Docker{Enabled: false, Socket: "/var/run/docker.sock"},
-		Auth:   Auth{SessionDays: 30},
+		Auth:   Auth{SessionDays: 30, Protect: "page"},
 	}
 }
 
@@ -305,6 +343,8 @@ func (c *Config) Validate() error {
 		}
 	}
 
+	c.validateApps(bad)
+
 	if len(c.Groups) == 0 {
 		bad("groups: add at least one group of links")
 	}
@@ -359,6 +399,68 @@ func (c *Config) Validate() error {
 		return fmt.Errorf("%d problem(s):\n  - %s", len(errs), strings.Join(errs, "\n  - "))
 	}
 	return nil
+}
+
+func (c *Config) validateApps(bad func(string, ...any)) {
+	switch c.Auth.Protect {
+	case "page":
+	case "map":
+		if !c.Auth.Enabled {
+			bad("auth.protect: map needs auth.enabled: true")
+		}
+		if !c.HasMap() {
+			bad("auth.protect: map needs data and apps with uses; without them the whole page would be open")
+		}
+	default:
+		bad("auth.protect: must be page or map")
+	}
+	if c.HasMap() && !c.Auth.Enabled {
+		bad("data and apps.uses show how your server works inside: they need auth.enabled: true")
+	}
+
+	ids := map[string]bool{}
+	for gi, g := range c.Data {
+		for ii, it := range g.Items {
+			at := fmt.Sprintf("data[%d].items[%d]", gi, ii)
+			if it.ID == "" {
+				bad("%s: id is required", at)
+			} else if ids[it.ID] {
+				bad("%s: id %q is used twice", at, it.ID)
+			}
+			ids[it.ID] = true
+			if it.Name == "" {
+				c.Data[gi].Items[ii].Name = it.ID
+			}
+		}
+	}
+	names := map[string]bool{}
+	for ai, a := range c.Apps {
+		at := fmt.Sprintf("apps[%d]", ai)
+		if a.Name == "" {
+			bad("%s: name is required", at)
+		} else if names[strings.ToLower(a.Name)] {
+			bad("%s: name %q is used twice", at, a.Name)
+		}
+		names[strings.ToLower(a.Name)] = true
+		if a.Source != "" {
+			if u, err := url.Parse(a.Source); err != nil || (u.Scheme != "https" && u.Scheme != "http") {
+				bad("%s: source must start with https:// or http://", at)
+			}
+		}
+		used := map[string]bool{}
+		for ui, u := range a.Uses {
+			if !ids[u.Data] {
+				bad("%s.uses[%d]: data %q is not in data", at, ui, u.Data)
+			}
+			if used[u.Data] {
+				bad("%s.uses[%d]: data %q is used twice", at, ui, u.Data)
+			}
+			used[u.Data] = true
+			if u.How != "reads" && u.How != "writes" && u.How != "both" {
+				bad("%s.uses[%d]: how must be reads, writes or both", at, ui)
+			}
+		}
+	}
 }
 
 // IsLAN reports whether a request host matches lan.hosts ("*.nimory" style).

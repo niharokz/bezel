@@ -6,6 +6,27 @@ All notable changes to Bezel. The format follows
 
 ## [Unreleased]
 
+## [1.0.1] — 2026-12-26
+
+The dial has a second side: turn it over like a pocket watch to read what each app does, and after a login see which data it uses.
+
+### Added
+- **Apps** (`apps`): a second dial with your programs. Visitors read what each
+  one does; an app with a `source` gets a link to its code.
+- **The map** (`data`, `apps[].uses`): after a login, lines run from the app
+  under the needle to the data it reads and writes. Press a piece of data to
+  see every app that uses it. It is left out of everything a visitor gets, and
+  Bezel does not start when a map is set up without a password.
+- `auth.protect: map` keeps the page public and puts only the map behind the
+  password. The default, `page`, locks everything, as before.
+- Turn the dial over with the crown on its rim, a swipe across the middle, or
+  <kbd>f</kbd>. The crown glows when something on the server side wants a look.
+
+### Changed
+- The image takes its version from `VERSION`, whatever a compose file says.
+- With `apps`, a swipe across the middle turns the dial over instead of moving
+  one stop. Without `apps`, nothing changes.
+
 ## [1.0.0] — 2026-12-24
 
 First public release. Bezel grew out of the dashboard at home.nihars.com.

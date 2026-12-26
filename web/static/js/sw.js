@@ -7,7 +7,7 @@ const SHELL = [
   "/static/css/themes.css" + V, "/static/css/bezel.css" + V,
   "/static/js/theme.js" + V, "/static/js/app.js" + V, "/static/js/util.js" + V,
   "/static/js/dial.js" + V, "/static/js/readout.js" + V, "/static/js/checks.js" + V,
-  "/static/js/ui.js" + V, "/static/js/pwa.js" + V,
+  "/static/js/ui.js" + V, "/static/js/apps.js" + V, "/static/js/flip.js" + V, "/static/js/pwa.js" + V,
   "/icons/icon-192.png" + V, "/icons/icon-512.png" + V, "/manifest.webmanifest",
 ];
 

@@ -14,8 +14,10 @@ const arcPath = (a0, a1, r) => { const [x0, y0] = P(a0, r), [x1, y1] = P(a1, r);
  * groups: [{title}]
  * rings:  [{key, pct}]
  * onSelect(i), onTurn() — callbacks
+ * active() — false while the other side of the dial is up
+ * flip — {move(dx), end(dx)}: a swipe across the middle turns the dial over
  */
-export function createDial({ inst, dial, face, stage, stops, groups, rings, onSelect, onTurn }) {
+export function createDial({ inst, dial, face, stage, stops, groups, rings, onSelect, onTurn, active = () => true, flip }) {
   const N = stops.length, STEP = 360 / N;
   let sel = 0, turn = 0, near = 0;
 
@@ -48,7 +50,7 @@ export function createDial({ inst, dial, face, stage, stops, groups, rings, onSe
 
   face.innerHTML = `
     <circle class="rim" r="${R.rim}"/>
-    <path class="needle" d="M-6 ${-R.rim - 13} L6 ${-R.rim - 13} L0 ${-R.rim - 2}Z"/>
+    <g class="point"><path class="needle" d="M-6 ${-R.rim - 13} L6 ${-R.rim - 13} L0 ${-R.rim - 2}Z"/></g>
     <circle class="sun" r="3.5"><title>Time of day</title></circle>
     <line class="sweep" x1="0" y1="${-R.arc}" x2="0" y2="${-R.rim}"/>
     <g transform="rotate(-90)">${rings.slice(0, 3).map((r, i) => `
@@ -100,7 +102,7 @@ export function createDial({ inst, dial, face, stage, stops, groups, rings, onSe
     onSelect(i);
   }
 
-  let dragging = false, dragged = false, a0 = 0, t0 = 0, sx = 0, sy = 0, swipe = false, wheelAt = 0;
+  let dragging = false, dragged = false, a0 = 0, t0 = 0, sx = 0, sy = 0, swipe = false, turning = false, wheelAt = 0;
   const centre = () => { const r = inst.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.width]; };
   const angle = e => { const [cx, cy] = centre(); return Math.atan2(e.clientY - cy, e.clientX - cx) * 180 / Math.PI; };
 
@@ -110,26 +112,29 @@ export function createDial({ inst, dial, face, stage, stops, groups, rings, onSe
   });
 
   addEventListener("wheel", e => {
-    if (e.target.closest(".menu")) return;
+    if (!active() || e.target.closest(".menu,.panel")) return;
     const d = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX, now = Date.now();
     if (Math.abs(d) < 3 || now - wheelAt < 150) return;
     wheelAt = now; select(sel + (d > 0 ? 1 : -1)); onTurn();
   }, { passive: true });
 
   stage.addEventListener("pointerdown", e => {
-    if (e.target.closest("a,button,input")) return;
+    if (!active() || !e.isPrimary || e.target.closest("a,button,input")) return;
     const [cx, cy, w] = centre(), dist = Math.hypot(e.clientX - cx, e.clientY - cy);
     sx = e.clientX; sy = e.clientY;
+    if (flip && dist < w * .3) { turning = true; return; }          // middle: turn it over like a watch
     if (dist < w * .3 || dist > w * .52) { swipe = true; return; } // middle or readout: swipe to step
     dragging = true; dragged = false; a0 = angle(e); t0 = turn;     // ring: turn it like a knob
   });
   addEventListener("pointermove", e => {
+    if (turning) { flip.move(e.clientX - sx); return; }
     if (!dragging) return;
     const d = mod(angle(e) - a0 + 180, 360) - 180;
     if (!dragged && Math.abs(d) > 4) { dragged = true; inst.classList.add("dragging"); }
     if (dragged) { setTurn(t0 + d); const n = mod(Math.round(-turn / STEP), N); if (n !== near) { near = n; mark(n); } }
   });
   addEventListener("pointerup", e => {
+    if (turning) { turning = false; flip.end(e.clientX - sx); return; }
     if (swipe) {
       swipe = false;
       const dx = e.clientX - sx, dy = e.clientY - sy;
@@ -145,7 +150,7 @@ export function createDial({ inst, dial, face, stage, stops, groups, rings, onSe
       setTimeout(() => (dragged = false), 0);
     }
   });
-  addEventListener("pointercancel", () => { dragging = swipe = false; inst.classList.remove("dragging"); });
+  addEventListener("pointercancel", () => { if (turning) flip.end(0); dragging = swipe = turning = false; inst.classList.remove("dragging"); });
 
   return {
     select,
@@ -153,6 +158,7 @@ export function createDial({ inst, dial, face, stage, stops, groups, rings, onSe
     get count() { return N; },
     setRings,
     stopEl: i => stopEls[i],
+    needle: () => face.querySelector(".needle"),
     sweep() { sweepEl.classList.remove("go"); void sweepEl.getBBox(); if (!reduced()) sweepEl.classList.add("go"); },
     sun(fraction) { const [x, y] = P(fraction * 360, R.rim); sunEl.setAttribute("cx", x); sunEl.setAttribute("cy", y); },
   };

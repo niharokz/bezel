@@ -21,12 +21,14 @@ How Bezel is put together, and why. For using it, see the [README](README.md).
 │   ├─ GET /             page with the Status JSON in data-bezel                │
 │   ├─ GET /api/status   the same Status JSON                                   │
 │   ├─ GET/POST /login, POST /logout   (only when auth is on)                   │
+│   │                    the map of apps and data is in Status only with a login │
 │   ├─ /manifest.webmanifest, /sw.js, /icons/*, /favicon.svg, /logo  (PWA)      │
 │   └─ /static/*         embedded CSS + JS modules                              │
 └───────────────────────────────────────────────────────────────────────────────┘
                    │
                    ▼  browser
-   theme.js (before paint) → app.js → dial.js · readout.js · checks.js · ui.js · pwa.js
+   theme.js (before paint) → app.js → dial.js · readout.js · apps.js · flip.js ·
+                                    checks.js · ui.js · pwa.js
    polls /api/status every `refresh`; checks links itself (no-cors fetch)
 ```
 
@@ -93,6 +95,11 @@ so the container stays read-only. Without a configured secret, a random one
 is made at start-up, which logs everyone out on restart (and says so in the
 log).
 
+**The map is never sent, not only hidden.** With `auth.protect: map` the page
+is open and `gate` lets everybody through; `status()` puts `map` in only for a
+valid session. So it is not in the page source or in `/api/status` either. The
+config is refused when it has a map but no password.
+
 ## The front end
 
 Plain ES modules, no build step. The server rewrites `from "./x.js"` to
@@ -105,6 +112,8 @@ modules, and versioned assets can be cached for a year.
 | `app.js` | Entry point: builds the stop list from Status, wires everything, polls `/api/status`, keyboard |
 | `dial.js` | Geometry (viewBox 640, centred), drawing, turning: click, wheel, drag-the-ring, swipe |
 | `readout.js` | What the middle says; fits it inside the inner ring |
+| `apps.js` | The other side: the apps' own dial, their texts, and the map with its lines |
+| `flip.js` | Turns the dial over: crown, `f`, or a swipe across the middle that it follows |
 | `checks.js` | Browser-side link check (`fetch` with `mode: "no-cors"`, 6s timeout) |
 | `ui.js` | Clock (configured time zone) and the theme menu |
 | `pwa.js` | Service worker registration, Install button, iOS hint |
@@ -181,4 +190,5 @@ A link is green if either check succeeds and red only if both fail.
 
 `go test ./...` covers the YAML reader and validator (including the shipped
 example configs), password hashing, sessions and lockout, the CSRF check and
-the Kronos log parser. CI also runs `gofmt` and `go vet`.
+the Kronos log parser. The checks before a release
+also run `gofmt` and `go vet`; on GitLab a push starts nothing.

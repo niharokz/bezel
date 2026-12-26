@@ -20,6 +20,7 @@ export function createReadout(root, inst) {
   // sits beside or below the dial (phones), it isn't fitted.
   function fit() {
     if (getComputedStyle(root).position === "static") { root.style.removeProperty("--rf"); return; }
+    if (!inst.clientWidth) return; // the other side is up
     const px = inst.clientWidth, base = px * .0175;
     root.style.setProperty("--rf", base + "px");
     const c = inst.getBoundingClientRect(), cx = c.left + c.width / 2, cy = c.top + c.height / 2;

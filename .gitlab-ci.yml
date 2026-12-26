@@ -1,22 +1,17 @@
-# Bezel CI.
-#   every push / MR  → test           (GitLab instance runners)
-#   tag vX.Y.Z       → release-files  (the homelab runner bezel-app, gtlbrunner: binaries → package registry)
-#                    → release        (instance runner: the GitLab release with download links)
-#                    → container      (instance runner: image → registry.gitlab.com/niharokz/bezel)
-# Forks without a bezel-app runner: tests and the container image still work; drop release-files/release.
-stages: [test, build, release]
+# Bezel on GitLab: a push or a merge request starts nothing. The checks run on the maintainer's own server
+# (relay-check) before a version is offered, and Relay builds the release there.
+#
+#   a tag vX.Y.Z
+#     container      the image → registry.gitlab.com/niharokz/bezel. The one job that starts by itself: the registry
+#                    takes GitLab's own short-lived token here, the server would need a permanent one
+#     release-files  waits for ▶: the second way, for the day the server cannot release. Binaries, built by the
+#                    runner "bezel-app" → package registry
+#     release        after release-files: the GitLab release with download links
+stages: [build, release]
 
-test:
-  stage: test
-  image: golang:1.24-alpine
+workflow:
   rules:
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-    - if: $CI_COMMIT_BRANCH
-  variables: { CGO_ENABLED: "0" }
-  script:
-    - test -z "$(gofmt -l cmd internal plugins web)" || (gofmt -l cmd internal plugins web && echo "run gofmt -w ." && exit 1)
-    - go vet ./...
-    - go test ./...
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
 
 release-files:
   stage: build
@@ -25,6 +20,7 @@ release-files:
   timeout: 1h
   rules:
     - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
+      when: manual                    # Relay releases; start it by hand only when Relay cannot
   variables:
     BUILD_CACHE: /build-cache
     GIT_CLEAN_FLAGS: -ffdx
@@ -40,8 +36,6 @@ release:
   stage: release
   image: registry.gitlab.com/gitlab-org/release-cli:latest
   needs: [release-files]
-  rules:
-    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
   script: ['echo "release $CI_COMMIT_TAG"']
   release:
     tag_name: $CI_COMMIT_TAG
@@ -68,12 +62,9 @@ container:
     name: gcr.io/kaniko-project/executor:v1.23.2-debug
     entrypoint: [""]
   needs: []
-  rules:
-    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
   script:
     - mkdir -p /kaniko/.docker
     - echo "{\"auths\":{\"$CI_REGISTRY\":{\"auth\":\"$(printf '%s:%s' "$CI_REGISTRY_USER" "$CI_REGISTRY_PASSWORD" | base64 | tr -d '\n')\"}}}" > /kaniko/.docker/config.json
     - >-
       /kaniko/executor --context "$CI_PROJECT_DIR" --dockerfile Dockerfile
-      --build-arg VERSION=${CI_COMMIT_TAG#v}
       --destination "$CI_REGISTRY_IMAGE:${CI_COMMIT_TAG#v}" --destination "$CI_REGISTRY_IMAGE:latest"

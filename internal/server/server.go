@@ -102,7 +102,7 @@ func (s *Server) Handler() http.Handler {
 // gate sends visitors to /login when auth is on. Assets needed to draw the
 // login page and to install the app stay public; data never does.
 func (s *Server) gate(next http.Handler) http.Handler {
-	if s.auth == nil {
+	if s.auth == nil || s.cfg.Auth.Protect == "map" { // then status() leaves the map out
 		return next
 	}
 	open := func(p string) bool {
@@ -159,14 +159,16 @@ func (s *Server) headers(next http.Handler) http.Handler {
 
 type pageData struct {
 	Title, Data, V, Theme string
-	GoogleFonts, Auth     bool
+	GoogleFonts           bool
+	Lock, Unlock          bool // which of the two buttons the top bar has
+	Apps                  bool
 	Error                 string
 	Logo                  logoInfo
 }
 
 func (s *Server) render(w http.ResponseWriter, name string, d pageData) {
 	d.V, d.GoogleFonts, d.Title = s.assetVer, s.cfg.UI.GoogleFonts, s.cfg.Title
-	t, _ := json.Marshal(s.status(false).Theme)
+	t, _ := json.Marshal(s.status(false, false).Theme)
 	d.Theme = string(t)
 	var buf bytes.Buffer
 	if err := s.tmpl.ExecuteTemplate(&buf, name, d); err != nil {
@@ -175,20 +177,24 @@ func (s *Server) render(w http.ResponseWriter, name string, d pageData) {
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Header().Set("Cache-Control", "no-cache")
+	w.Header().Set("Cache-Control", "private, no-cache")
 	w.Write(buf.Bytes())
 }
 
+// member reports whether this visitor has logged in.
+func (s *Server) member(r *http.Request) bool { return s.auth != nil && s.auth.Valid(r) }
+
 func (s *Server) page(w http.ResponseWriter, r *http.Request) {
-	st := s.status(s.cfg.IsLAN(r.Host))
+	in := s.member(r)
+	st := s.status(s.cfg.IsLAN(r.Host), in)
 	b, _ := json.Marshal(st)
-	s.render(w, "index.html", pageData{Data: string(b), Auth: s.auth != nil, Logo: st.Logo})
+	s.render(w, "index.html", pageData{Data: string(b), Lock: in, Unlock: s.auth != nil && !in, Apps: len(st.Apps) > 0, Logo: st.Logo})
 }
 
 func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
-	json.NewEncoder(w).Encode(s.status(s.cfg.IsLAN(r.Host)))
+	json.NewEncoder(w).Encode(s.status(s.cfg.IsLAN(r.Host), s.member(r)))
 }
 
 func (s *Server) loginPage(w http.ResponseWriter, r *http.Request) {
@@ -196,7 +202,7 @@ func (s *Server) loginPage(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/", http.StatusSeeOther)
 		return
 	}
-	s.render(w, "login.html", pageData{Logo: s.status(false).Logo})
+	s.render(w, "login.html", pageData{Logo: s.status(false, false).Logo})
 }
 
 func (s *Server) loginPost(w http.ResponseWriter, r *http.Request) {
@@ -211,7 +217,7 @@ func (s *Server) loginPost(w http.ResponseWriter, r *http.Request) {
 	}
 	if msg := s.auth.Login(w, r); msg != "" {
 		w.WriteHeader(http.StatusUnauthorized)
-		s.render(w, "login.html", pageData{Error: msg, Logo: s.status(false).Logo})
+		s.render(w, "login.html", pageData{Error: msg, Logo: s.status(false, false).Logo})
 		return
 	}
 	http.Redirect(w, r, "/", http.StatusSeeOther)
@@ -221,7 +227,7 @@ func (s *Server) logout(w http.ResponseWriter, r *http.Request) {
 	if s.auth != nil && auth.SameOrigin(r) {
 		s.auth.Logout(w, r)
 	}
-	http.Redirect(w, r, "/login", http.StatusSeeOther)
+	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
 func (s *Server) notFound(w http.ResponseWriter, r *http.Request) {

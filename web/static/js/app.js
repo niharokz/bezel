@@ -5,6 +5,8 @@ import { createReadout } from "./readout.js";
 import { probe } from "./checks.js";
 import { clock, themeMenu } from "./ui.js";
 import { pwa } from "./pwa.js";
+import { createApps } from "./apps.js";
+import { createFlip } from "./flip.js";
 
 let data = JSON.parse(document.body.dataset.bezel);
 let offline = false;
@@ -22,17 +24,33 @@ const inst = $("#inst"), readoutEl = $("#readout");
 inst.dataset.rings = data.rings.length;
 const readout = createReadout(readoutEl, inst);
 
+// ---- the other side: apps, when config.yml has them ----------------------
+const flip = data.apps ? createFlip({ links: $("#linksSide"), apps: $("#appsSide"), onSide, onRest: s => { if (s === "apps") apps.wire(); } }) : null;
+const onLinks = () => !flip || flip.side === "links";
+
 const dial = createDial({
   inst, stage: $(".stage"), dial: $("#dial"), face: $("#face"),
-  stops, groups: data.groups, rings: data.rings,
+  stops, groups: data.groups, rings: data.rings, active: onLinks, flip,
   onSelect: i => {
     readout.show(stops[i], data, sites(), offline, true);
-    history.replaceState(null, "", i ? "#" + encodeURIComponent(stops[i].label) : location.pathname + location.search);
+    if (onLinks()) history.replaceState(null, "", i ? "#" + encodeURIComponent(stops[i].label) : location.pathname + location.search);
   },
   onTurn: () => $("#hint")?.classList.add("gone"),
 });
 
-const repaint = () => readout.show(stops[dial.sel], data, sites(), offline, false);
+const repaint = () => {
+  readout.show(stops[dial.sel], data, sites(), offline, false);
+  // the crown glows when something on this side wants a look
+  const trouble = offline || sites().some(s => s.result && !s.result.ok) || (data.rows || []).some(r => r.state === "warn" || r.state === "bad");
+  $("#appsSide .crown")?.classList.toggle("glow", trouble);
+};
+
+const hideHint = () => $("#hint")?.classList.add("gone");
+const apps = data.apps ? createApps({ data, active: () => !onLinks(), flip, onTurn: hideHint }) : null;
+function onSide(side) {
+  hideHint();
+  if (side === "apps") apps.shown(); else { dial.select(dial.sel); readout.fit(); }
+}
 
 // ---- checks: the browser asks each site itself; the server's own probe
 // (from inside the network) counts too, for sites that block browsers ----
@@ -45,7 +63,7 @@ async function check(stop) {
   if (!r.ok && stop.server === "up") r = { ok: true, via: "server" };
   stop.result = r;
   el.classList.remove("checking"); el.classList.add(r.ok ? "ok" : "bad");
-  if (stops[dial.sel] === stop || stops[dial.sel].core) repaint();
+  if (stops[dial.sel] === stop || stops[dial.sel].core || flip) repaint();
 }
 function checkAll() {
   dial.sweep();
@@ -64,6 +82,7 @@ async function refresh() {
     if (!r.ok) throw new Error(r.status);
     const next = await r.json();
     offline = r.headers.get("X-Bezel-Offline") === "1";
+    if (!!next.map !== !!data.map) { location.reload(); return; } // logged in or out elsewhere
     next.footer = data.footer; // keep the quote steady while the page is open
     data = next;
     const byLabel = new Map(next.groups.flatMap(g => g.links).map(l => [l.label, l]));
@@ -73,7 +92,7 @@ async function refresh() {
     offline = true;
   }
   $("#offline").hidden = !offline;
-  if (stops[dial.sel].core) repaint();
+  if (stops[dial.sel].core || flip) repaint();
 }
 setInterval(refresh, Math.max(5, data.refresh || 30) * 1000);
 addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
@@ -84,7 +103,9 @@ addEventListener("offline", () => { offline = true; $("#offline").hidden = false
 const menu = themeMenu($("#themeBtn"), $("#themeMenu"));
 addEventListener("keydown", e => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest("input,.menu")) return;
-  const k = e.key, hide = () => $("#hint")?.classList.add("gone");
+  const k = e.key, hide = hideHint;
+  if (k === "f" && flip) { flip.turn(); return; }
+  if (!onLinks()) { if (k === "t") menu?.cycle(); else if (apps.key(e)) { hide(); e.preventDefault(); } return; }
   if (k === "ArrowRight" || k === "ArrowDown") { dial.select(dial.sel + 1); hide(); e.preventDefault(); }
   else if (k === "ArrowLeft" || k === "ArrowUp") { dial.select(dial.sel - 1); hide(); e.preventDefault(); }
   else if (k === "Enter" && !e.target.closest("a,button")) { const a = $("#actions a"); a ? a.click() : checkAll(); }
@@ -106,8 +127,16 @@ clock($("#time"), { timezone: data.ui.timezone, label: data.ui.tzLabel, format: 
 document.addEventListener("bezel:theme", () => readout.fit());
 pwa($("#installBtn"), $("#iosTip"));
 
+const wanted = location.hash.startsWith("#apps/") ? decodeURIComponent(location.hash.slice(6)) : ""; // before select() changes it
 const start = stops.findIndex(s => s.label === decodeURIComponent(location.hash.slice(1)));
 dial.select(start > 0 ? start : 0);
+if (flip) {
+  // A visitor first reads what runs here; after a login the links come first.
+  apps.start(wanted);
+  if (wanted || (start < 1 && !data.map)) flip.show("apps");
+  document.querySelectorAll("[data-flip]").forEach(b => b.addEventListener("click", () => flip.turn()));
+  flip.hello();
+}
 setTimeout(checkAll, 500);
 
 // Locking clears the offline copy, so nothing private stays on a shared device.

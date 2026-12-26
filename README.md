@@ -34,7 +34,10 @@ it's up. One small Go binary, one config file, no database, no dependencies.
   you set the default.
 - **Your logo.** An emoji (🧊 by default), an image file or an image URL.
   PNG and JPEG logos also become the phone-app icon.
-- **Optional password.** Lock the whole page. Salted PBKDF2 hash in the
+- **A second side.** Turn the dial over like a pocket watch to see your apps:
+  what each one does, and, after a login, a map of the data it reads and
+  writes.
+- **Optional password.** Lock the whole page, or only the map. Salted PBKDF2 hash in the
   config, signed session cookie, rate-limited logins.
 - **Installs as an app.** On phones (and desktop Chrome/Edge) Bezel installs
   like a native app and opens offline with the last numbers it saw.
@@ -135,6 +138,27 @@ groups:
 
 plugins:
   - { type: backups, label: last backup, dir: /backups }
+```
+
+### Apps and the map
+
+`apps` fills the other side of the dial. `description` is for everybody.
+`data` and `uses` draw the map, which Bezel sends only after a login:
+
+```yaml
+auth: { enabled: true, protect: map, password_hash: "…" }   # the page stays public, the map does not
+
+data:
+  - title: On the server
+    items:
+      - { id: pictures, name: Pictures }
+
+apps:
+  - name: Photos
+    short: The family album
+    description: Keeps every photo of the family, and finds them again.
+    uses:
+      - { data: pictures, how: both, note: albums }    # how: reads, writes or both
 ```
 
 Bezel refuses to start on a mistake and says exactly what's wrong, for

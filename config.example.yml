@@ -69,6 +69,7 @@ docker:
 # ── Password: lock the whole page ───────────────────────────────────────────
 auth:
   enabled: false
+  protect: page                 # page = everything needs the password; map = only the map of your data does (see apps)
   password_hash: ""             # required when enabled: run `bezel hash-password` and paste the result
   session_days: 30              # how long a login lasts
   secret: ""                    # 32+ random characters; without it, everyone is logged out when Bezel restarts
@@ -119,6 +120,34 @@ groups:
       - { label: blog,   name: Blog,   url: "https://example.com",        description: Writing }
       - { label: code,   name: Code,   url: "https://gitlab.com",         description: Projects, check: none }
       - { label: mail,   name: say hi, url: "mailto:hello@example.com",   description: Get in touch }
+
+# ── The other side of the dial: apps (optional) ────────────────────────────
+# Turn the dial over with the crown, a swipe across the middle, or f.
+#   name          required   must be unique
+#   short                    a few words
+#   description              two or three sentences; everybody who sees the page can read it
+#   source                   where the source code is
+#   uses                     the data it works with: data (an id from below), how (reads | writes | both), note
+#
+# "data" and "uses" draw a map of how your server works inside. It is only sent
+# after a login, so both need auth.enabled: true (and auth.protect: map if the
+# rest of the page should stay public).
+# apps:
+#   - name: Photos
+#     short: The family album
+#     description: Keeps every photo of the family, and finds them again.
+#     source: https://gitlab.com/example/photos
+#     uses:
+#       - { data: pictures, how: both, note: "albums" }
+#       - { data: mail, how: writes, note: "weekly summary" }
+#
+# data:
+#   - title: On the server
+#     items:
+#       - { id: pictures, name: Pictures }
+#   - title: Outside
+#     items:
+#       - { id: mail, name: Mail }
 
 # ── Plugins: extra readings, drawn in the same style ───────────────────────
 # Every plugin takes: type (required), label, enabled (default true),

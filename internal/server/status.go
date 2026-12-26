@@ -24,6 +24,37 @@ type Status struct {
 	Auth    bool       `json:"auth"`
 	Theme   themeInfo  `json:"theme"`
 	UI      uiInfo     `json:"ui"`
+	Apps    []app      `json:"apps,omitempty"`
+	Map     *appMap    `json:"map,omitempty"` // only with a login
+}
+
+type app struct {
+	Name   string `json:"name"`
+	Short  string `json:"short"`
+	What   string `json:"what"`
+	Source string `json:"source,omitempty"`
+}
+
+// appMap is which app uses which data. Uses has one list per app, in order.
+type appMap struct {
+	Data []dataGroup `json:"data"`
+	Uses [][]use     `json:"uses"`
+}
+
+type dataGroup struct {
+	Title string     `json:"title"`
+	Items []dataItem `json:"items"`
+}
+
+type dataItem struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
+type use struct {
+	Data string `json:"data"`
+	How  string `json:"how"`
+	Note string `json:"note"`
 }
 
 type serverInfo struct {
@@ -86,7 +117,9 @@ type uiInfo struct {
 	TZLabel  string `json:"tzLabel"`
 }
 
-func (s *Server) status(lan bool) Status {
+// status builds what one visitor gets. member = with a login: only then the
+// map is in it at all, so it can't be found in the page source either.
+func (s *Server) status(lan, member bool) Status {
 	cfg := s.cfg
 	snap := s.col.get()
 
@@ -160,6 +193,27 @@ func (s *Server) status(lan bool) Status {
 		if len(out.Links) > 0 {
 			st.Groups = append(st.Groups, out)
 		}
+	}
+	for _, a := range cfg.Apps {
+		st.Apps = append(st.Apps, app{a.Name, a.Short, a.Description, a.Source})
+	}
+	if member && cfg.HasMap() {
+		m := &appMap{Data: []dataGroup{}, Uses: [][]use{}}
+		for _, g := range cfg.Data {
+			out := dataGroup{Title: g.Title, Items: []dataItem{}}
+			for _, it := range g.Items {
+				out.Items = append(out.Items, dataItem(it))
+			}
+			m.Data = append(m.Data, out)
+		}
+		for _, a := range cfg.Apps {
+			us := []use{}
+			for _, u := range a.Uses {
+				us = append(us, use(u))
+			}
+			m.Uses = append(m.Uses, us)
+		}
+		st.Map = m
 	}
 	return st
 }

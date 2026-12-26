@@ -13,14 +13,17 @@
     <span class="time" id="time"></span>
     <button class="ibtn" id="installBtn" aria-label="Install app" title="Install app" hidden><svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg></button>
     {{template "themebtn" .}}
-    {{if .Auth}}<form method="post" action="/logout"><button class="ibtn" aria-label="Lock" title="Lock"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button></form>{{end}}
+    {{if .Unlock}}<a class="ibtn" href="/login" aria-label="Log in" title="Log in"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/></svg></a>{{end}}
+    {{if .Lock}}<form method="post" action="/logout"><button class="ibtn" aria-label="Lock" title="Lock"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button></form>{{end}}
   </header>
 
-  <main class="stage">
+  <main class="sides">
+  <div class="stage" id="linksSide">
     <div class="instrument" id="inst">
       <div class="dialwrap"><svg class="layer" id="dial" viewBox="-320 -320 640 640" role="listbox" aria-label="Dial"></svg></div>
       <svg class="layer face" id="face" viewBox="-320 -320 640 640" aria-hidden="true"></svg>
       <div class="hub" aria-hidden="true"><span class="logo">{{template "logo" .}}</span></div>
+      {{if .Apps}}<button class="crown" data-flip aria-label="Turn over: apps" title="Turn the dial over (f)"></button>{{end}}
     </div>
     <div class="readout" id="readout" aria-live="polite">
       <span class="logo rlogo" aria-hidden="true">{{template "logo" .}}</span>
@@ -30,11 +33,24 @@
       <div class="specs" id="specs" hidden></div>
       <div class="actions" id="actions"></div>
     </div>
+  </div>
+  {{if .Apps}}<div class="stage appstage" id="appsSide" hidden>
+    <div class="appsbody" id="appsBody">
+      <svg class="wires" id="wires" aria-hidden="true"></svg>
+      <div class="instrument" id="appInst">
+        <div class="dialwrap"><svg class="layer" id="appDial" viewBox="-320 -320 640 640" role="listbox" aria-label="Apps"></svg></div>
+        <svg class="layer face" id="appFace" viewBox="-320 -320 640 640" aria-hidden="true"></svg>
+        <div class="appmid" id="appMid" aria-live="polite"></div>
+        {{if .Apps}}<button class="crown" data-flip aria-label="Turn over: server and links" title="Turn the dial over (f)"></button>{{end}}
+      </div>
+      <div class="panel" id="panel"></div>
+    </div>
+  </div>{{end}}
   </main>
 
   <footer class="foot">
     <span class="quote" id="quote"></span>
-    <span class="hint" id="hint"><span class="keys"><kbd>←</kbd><kbd>→</kbd> or scroll to turn · <kbd>enter</kbd> open · <kbd>c</kbd> check · <kbd>t</kbd> theme</span><span class="touch">drag the ring or swipe to turn</span></span>
+    <span class="hint" id="hint"><span class="keys"><kbd>←</kbd><kbd>→</kbd> or scroll to turn · <kbd>enter</kbd> open · <kbd>c</kbd> check · {{if .Apps}}<kbd>f</kbd> turn over · {{end}}<kbd>t</kbd> theme</span><span class="touch">drag the ring to turn{{if .Apps}} · swipe across the middle to turn it over{{else}}, or swipe{{end}}</span></span>
   </footer>
 </div>
 <div class="tip" id="iosTip" hidden>To install: tap Share, then “Add to Home Screen”.</div>
