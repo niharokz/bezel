@@ -1,4 +1,16 @@
 #!/bin/sh
+
+#
+#       ███╗   ██╗██╗██╗  ██╗ █████╗ ██████╗ ███████╗
+#       ████╗  ██║██║██║  ██║██╔══██╗██╔══██╗██╔════╝
+#       ██╔██╗ ██║██║███████║███████║██████╔╝███████╗
+#       ██║╚██╗██║██║██╔══██║██╔══██║██╔══██╗╚════██║
+#       ██║ ╚████║██║██║  ██║██║  ██║██║  ██║███████║
+#       ╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝╚══════╝
+#       DRAFTED BY [https://nih.ar] ON 24-12-2026
+#       SOURCE [upload-release.sh] LAST MODIFIED ON 29-12-2026
+#
+
 # upload-release.sh — CI only: dist/release/* → package registry, writes release-notes.md and release.env
 set -eu
 : "${CI_JOB_TOKEN:?only in GitLab CI}"

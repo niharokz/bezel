@@ -74,6 +74,7 @@ var lineRE = regexp.MustCompile(`^\[(\d{4}-\d{2}-\d{2}) (\d{2}):(\d{2}):\d{2}\] 
 
 type job struct{ started, completed, warn, fail bool }
 
+// Collect reads the log of last night and counts the jobs that went well, warned, failed or still run.
 func (k *Kronos) Collect(ctx context.Context) ([]plugin.Reading, error) {
 	now := k.now().In(k.loc)
 	midnight := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, k.loc)

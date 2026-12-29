@@ -1,37 +1,64 @@
-# Copy to docker-compose.yml, then: docker compose up -d --build
+#
+#       ███╗   ██╗██╗██╗  ██╗ █████╗ ██████╗ ███████╗
+#       ████╗  ██║██║██║  ██║██╔══██╗██╔══██╗██╔════╝
+#       ██╔██╗ ██║██║███████║███████║██████╔╝███████╗
+#       ██║╚██╗██║██║██╔══██║██╔══██║██╔══██╗╚════██║
+#       ██║ ╚████║██║██║  ██║██║  ██║██║  ██║███████║
+#       ╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝╚══════╝
+#       DRAFTED BY [https://nih.ar] ON 24-12-2026
+#       SOURCE [docker-compose.example.yml] LAST MODIFIED ON 27-12-2026
+#
+
+# Bezel: the dashboard. Copy to docker-compose.yml, then: docker compose up -d --build
+# Every value of yours is in config.yml.
 services:
   bezel:
-    build: .                     # or: image: registry.gitlab.com/niharokz/bezel:latest
+    build: .                             # or take this line away and use the ready image:
+    image: bezel:local                   # registry.gitlab.com/niharokz/bezel:latest
     container_name: bezel
     restart: unless-stopped
-    ports:
-      - "4781:4781"
+
+    # what reaches the container
     environment:
       BEZEL_CONFIG: /config/config.yml
-      # BEZEL_PASSWORD_HASH: "..."   # instead of auth.password_hash in the file
-      # BEZEL_AUTH_SECRET: "..."     # instead of auth.secret
+      # BEZEL_PASSWORD_HASH: "..."       # instead of auth.password_hash in the file
+      # BEZEL_AUTH_SECRET: "..."         # instead of auth.secret
+
+    # folders
     volumes:
       - ./config.yml:/config/config.yml:ro
-      # - ./logo:/config/logo:ro           # if logo.image points at logo/...
-      # - ./live:/config/live:ro           # for apps_live: the folder, not the file
-      # Host details (point server.paths and server.disks at these):
+      # - ./logo:/config/logo:ro         # if logo.image points at logo/...
+      # - ./live:/config/live:ro         # for apps_live: the folder, not the file
+      # host details (point server.paths and server.disks at these):
       - /etc/hostname:/host/hostname:ro
       - /etc/os-release:/host/os-release:ro
-      - /:/host/root:ro,rslave             # disk usage of the host's root filesystem
+      - /:/host/root:ro,rslave           # disk usage of the host's root filesystem
       # Docker count. Safest: apps_live with docker.live: true, then leave this out. The socket gives whoever breaks
       # into Bezel the whole server, also with :ro. With it, set docker.enabled: true and add the group below:
       # - /var/run/docker.sock:/var/run/docker.sock:ro
     # group_add:
-    #   - "${DOCKER_GID}"                  # the host's docker group: getent group docker | cut -d: -f3
-    read_only: true
-    cap_drop: [ALL]
-    security_opt:
-      - no-new-privileges:true
+    #   - "${DOCKER_GID}"                # the host's docker group: getent group docker | cut -d: -f3
+
+    # open port. Behind a reverse proxy take it away and use the network below, the proxy joins it too
+    ports: ["4781:4781"]
+    # networks: [bezel]
+
+    # limits
     mem_limit: 128m
     cpus: 1
     pids_limit: 64
-    # A network with only your reverse proxy, and no way out (then take "ports" away and add the network to the proxy too):
-    # networks: [bezel]
+
+    # locked down: fixed files, no rights of root
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+    # log: 3 files of 10 MB
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+# Bezel sees details of the host, so it gets a network of its own: only the reverse proxy, and no way out
 # networks:
 #   bezel:
 #     internal: true

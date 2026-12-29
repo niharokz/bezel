@@ -436,6 +436,7 @@ func (c *Config) Validate() error {
 	return nil
 }
 
+// validateApps checks the settings of the apps side: who may see the map, the files, the names.
 func (c *Config) validateApps(bad func(string, ...any)) {
 	switch c.Auth.Protect {
 	case "page":

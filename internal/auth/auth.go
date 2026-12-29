@@ -160,9 +160,10 @@ func (a *Auth) clientIP(r *http.Request) string {
 				return v
 			}
 		}
-		first, _, _ := strings.Cut(r.Header.Get("X-Forwarded-For"), ",")
-		if first = strings.TrimSpace(first); isIP(first) {
-			return first
+		// the last entry is the proxy's own, the ones before it are what the client wrote
+		all := strings.Split(strings.Join(r.Header.Values("X-Forwarded-For"), ","), ",")
+		if last := strings.TrimSpace(all[len(all)-1]); isIP(last) {
+			return last
 		}
 	}
 	host, _, err := net.SplitHostPort(r.RemoteAddr)

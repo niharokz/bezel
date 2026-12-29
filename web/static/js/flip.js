@@ -3,6 +3,7 @@
 // written beside it fades.
 import { $, reduced } from "./util.js";
 
+// Turns the dial over: by swipe, by key and with a small tilt at the first visit.
 export function createFlip({ links, apps, onSide, onRest }) {
   let side = "links", busy = false, held = 0;
   const el = s => (s === "links" ? links : apps), inst = s => $(".instrument", el(s));

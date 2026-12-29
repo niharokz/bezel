@@ -3,6 +3,7 @@ import { $, esc, ICON } from "./util.js";
 
 const host = url => url.replace(/^(https?:\/\/|mailto:)/, "").replace(/\/$/, "");
 
+// The text in the middle of the dial, always small enough for the ring.
 export function createReadout(root, inst) {
   const nameEl = $("#name", root), whatEl = $("#what", root), metaEl = $("#meta", root);
   const specsEl = $("#specs", root), actionsEl = $("#actions", root);

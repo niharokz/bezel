@@ -10,6 +10,7 @@ const COUNT = { writes: n => n === 1 ? "writes" : "write", both: n => n === 1 ? 
 
 const STATE = { up: ["ok", "up"], starting: ["warn", "starting"], sick: ["bad", "not healthy"], down: ["bad", "down"], unknown: ["", "not known"] };
 
+// The other side of the dial: the apps, their state and the data they share.
 export function createApps({ data, active, flip, onTurn }) {
   const apps = data.apps, map = data.map, inst = $("#appInst"), body = $("#appsBody"), panel = $("#panel"), mid = $("#appMid"), wires = $("#wires");
   const uses = i => new Map((map?.uses[i] || []).map(u => [u.data, u]));

@@ -120,6 +120,7 @@ func (p *yparser) block(indent int) (any, error) {
 	return scalar(l.text, l.n)
 }
 
+// list reads the lines of a YAML list at this indent.
 func (p *yparser) list(indent int) (any, error) {
 	out := []any{}
 	for {
@@ -168,6 +169,7 @@ func (p *yparser) list(indent int) (any, error) {
 	}
 }
 
+// mapping reads the lines of a YAML map at this indent.
 func (p *yparser) mapping(indent int) (any, error) {
 	out := map[string]any{}
 	for {

@@ -6,6 +6,20 @@ All notable changes to Bezel. The format follows
 
 ## [Unreleased]
 
+## [1.0.7] — 2026-12-29
+
+Nothing new to see: the limit for wrong passwords is harder to get around, and the example files have one shape.
+
+### Fixed
+
+- With `auth.trust_proxy` and a proxy that sends only `X-Forwarded-For`, wrong passwords were counted by an address
+  that the visitor could choose. Now the last entry counts, the one that the proxy added.
+
+### Changed
+
+- `docker-compose.example.yml`, scripts and `Dockerfile`: a header with the date of the last change, and the same order
+  and headings as the other apps. The example keeps small logs.
+
 ## [1.0.6] — 2026-12-26
 
 Bezel can now run without Docker access and without internet, and guessing its password got much harder. You log in once more.

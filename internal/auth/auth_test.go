@@ -133,6 +133,10 @@ func TestGroup(t *testing.T) {
 	if got := (&Auth{trustProxy: true}).clientIP(r); got != "192.0.2.1" {
 		t.Errorf("a header that is no address is taken: %s", got)
 	}
+	r.Header.Set("X-Forwarded-For", "198.51.100.9, 192.0.2.50")
+	if got := (&Auth{trustProxy: true}).clientIP(r); got != "192.0.2.50" {
+		t.Errorf("the client chooses its own address: %s", got)
+	}
 }
 
 func TestCrowdSlowsChecksButLocksNobody(t *testing.T) {

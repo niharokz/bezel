@@ -90,6 +90,7 @@ func (c *collector) run(ctx context.Context) {
 	}
 }
 
+// collect asks every source at the same time and keeps one new snapshot for the page.
 func (c *collector) collect(parent context.Context) {
 	ctx, cancel := context.WithTimeout(parent, min(c.cfg.Refresh.Duration-time.Second, 15*time.Second))
 	defer cancel()

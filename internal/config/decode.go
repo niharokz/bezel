@@ -19,6 +19,7 @@ func decode(node any, v any) error {
 
 var textUnmarshaler = reflect.TypeOf((*encoding.TextUnmarshaler)(nil)).Elem()
 
+// decodeValue puts one YAML value into a Go value of any kind, or says where it does not fit.
 func decodeValue(node any, v reflect.Value, path string) error {
 	if node == nil {
 		return nil // keep the default
@@ -108,6 +109,7 @@ func decodeValue(node any, v reflect.Value, path string) error {
 	return nil
 }
 
+// decodeStruct fills a struct from a YAML map and refuses keys it does not know.
 func decodeStruct(m map[string]any, v reflect.Value, path string) error {
 	t := v.Type()
 	known := map[string]bool{}

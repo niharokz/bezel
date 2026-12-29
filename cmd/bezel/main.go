@@ -29,6 +29,7 @@ import (
 
 var version = "dev" // set at build time with -ldflags "-X main.version=..."
 
+// main reads the flags, loads the config and starts the server, or does one small job and ends.
 func main() {
 	def := os.Getenv("BEZEL_CONFIG")
 	if def == "" {
